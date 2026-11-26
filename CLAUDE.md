@@ -14,6 +14,10 @@ A tarefa 0 da spec cria estes scripts no `package.json`. Mantenha exatamente est
 - Migration nova: `npx prisma migrate dev --name <nome>` (só contra o banco local)
 
 ## Decisões que não estão no código
+- Stack: código em `src/`, Tailwind 4 + shadcn/ui (`npx shadcn add <componente>`), Prisma 7 (`prisma.config.ts`, client gerado em `src/generated/prisma`, use `getPrisma()` de `src/lib/db/prisma.ts`), Vitest 4 e Playwright.
+- Login com **Better Auth** (adapter Prisma, tabelas no schema `reforma_facil`, cadastro público por senha desligado).
+- E-mail só por `getEmailSender()` (`src/lib/email`); nos testes, `FakeEmailSender`. Variáveis lidas por `getServerEnv()` (`src/lib/env.ts`).
+- Testes usam só `DATABASE_URL_TEST` (banco `reforma_test` local), nunca o `DATABASE_URL`.
 - Banco Postgres **compartilhado** com outros projetos do dono (Agendota, Fereoli, Maestro). Tudo fica no schema `reforma_facil` (Prisma com `schemas = ["reforma_facil"]` e `@@schema("reforma_facil")` em todo model). Nunca crie nem altere nada em `public` ou em outro schema.
 - Em desenvolvimento use só o Postgres do `docker-compose.yml`. O `DATABASE_URL` de produção nunca vai para a máquina local nem para testes.
 - Login: donos e prestadores entram com **e-mail e senha** (login único). Clientes entram com **Google ou link mágico** (Resend) e não têm senha. Uma conta Google nunca vira dono nem prestador. Textos antigos que falam em Google para donos estão desatualizados.

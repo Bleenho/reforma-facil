@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 — Base para os objetivos (tarefa 0)
+
+### Entregues
+
+- Código movido para `src/`; scripts `typecheck`, `test`, `test:e2e` (nomes usados pelos hooks)
+- Tailwind CSS 4 e shadcn/ui
+- Prisma 7 apontando só para o schema `reforma_facil`, cliente com adapter `pg`, seed vazio
+- Validação das variáveis de ambiente (zod), envio de e-mail com Resend e fake para testes
+- `GET /api/health` (app + banco)
+- Vitest + Testing Library, Playwright (celular e computador), banco de teste local `reforma_test`
+- CI no GitHub Actions; publicação das imagens do app e de migration no GHCR com aviso ao Dokploy
+
 ## 0.1.0 — 2026-11-13
 
 **Base do projeto no ar na VPS**
