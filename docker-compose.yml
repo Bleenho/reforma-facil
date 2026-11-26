@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: reforma
+      POSTGRES_PASSWORD: reforma
+      POSTGRES_DB: reforma
+    ports:
+      - "5432:5432"
+    volumes:
+      - reforma-db:/var/lib/postgresql/data
+
+volumes:
+  reforma-db:

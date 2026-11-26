@@ -1,0 +1,11 @@
+---
+paths:
+  - "prisma/**"
+  - "src/server/**"
+  - "src/lib/db/**"
+---
+- Todo model e enum do Prisma leva `@@schema("reforma_facil")`. Nada em `public`.
+- Migration só com `npx prisma migrate dev` contra o banco local do docker. Não edite migration já aplicada: crie outra.
+- Antes de criar tabela, procure se ela já existe (pedido, prestador, subsegmento e perguntas são reaproveitados por vários objetivos). A spec avisa "não recriar" em várias tarefas.
+- Operações de corrida (pegar pedido, usar convite, resposta única ao comentário, aviso idempotente) se resolvem no banco: `UPDATE ... WHERE` condicional, `SELECT ... FOR UPDATE` ou restrição única. Nunca só com checagem em código.
+- Desativar em vez de excluir onde a spec diz "sem exclusão definitiva".

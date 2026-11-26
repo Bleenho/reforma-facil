@@ -1,0 +1,14 @@
+---
+paths:
+  - "src/app/**/route.ts"
+  - "src/app/**/actions.ts"
+  - "src/app/**/page.tsx"
+  - "src/app/**/layout.tsx"
+  - "src/server/**"
+  - "middleware.ts"
+  - "src/middleware.ts"
+---
+- Toda rota, server action e página fora da área pública começa pelo helper de sessão com o papel exigido (`requireRole("dono" | "prestador" | "cliente")` ou equivalente criado na base). Sem sessão: 401 ou redirect ao login do perfil. Papel errado: 403.
+- Valide a entrada com zod no servidor. Limites de tamanho em todo texto livre.
+- O que volta para o prestador nunca inclui contato do cliente antes de ele pegar o pedido.
+- Cada rota nova ganha teste de acesso: sem sessão, papel errado e papel certo.
