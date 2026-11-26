@@ -2,6 +2,15 @@ node_modules
 .next
 .git
 .github
+.claude
 .env*
 docs
 *.md
+src/generated
+coverage
+playwright-report
+test-results
+e2e
+*.tsbuildinfo
+.dev-emails*
+.dev-uploads*

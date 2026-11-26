@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { AuthCard } from "@/components/auth-card";
+import { requireRole } from "@/server/auth/session";
+import { ChangePasswordForm } from "./change-password-form";
+
+export const metadata: Metadata = { title: "Trocar senha | Reforma Rápida Brasil" };
+
+export default async function TrocarSenhaPage() {
+  const user = await requireRole(["dono", "prestador"], { allowPendingPasswordChange: true });
+  return (
+    <AuthCard
+      title="Trocar senha"
+      description={
+        user.mustChangePassword
+          ? "É seu primeiro acesso. Crie uma senha só sua para continuar."
+          : "Escolha uma nova senha."
+      }
+    >
+      <ChangePasswordForm />
+    </AuthCard>
+  );
+}

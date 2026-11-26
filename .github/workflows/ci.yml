@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Typecheck, lint, testes, build e e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: reforma
+          POSTGRES_PASSWORD: reforma
+          POSTGRES_DB: reforma_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U reforma"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Banco descartável do próprio CI. Nenhum segredo de produção aqui.
+      DATABASE_URL_TEST: postgresql://reforma:reforma@localhost:5432/reforma_test?schema=reforma_facil
+      # Os e2e rodam depois dos testes unitários e reaproveitam o mesmo banco descartável.
+      E2E_DATABASE_URL: postgresql://reforma:reforma@localhost:5432/reforma_test?schema=reforma_facil
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  imagem:
+    name: Build das imagens Docker (sem publicar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Imagem do app
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          target: runner
+          push: false
+          load: true
+          tags: reforma-facil:ci
+      - name: Imagem de migration
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          target: migrate
+          push: false
+          tags: reforma-facil-migrate:ci
+      - name: App sobe e responde na porta 3000
+        run: |
+          docker run -d --name app -p 3000:3000 reforma-facil:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/ > /dev/null && echo "App respondeu." && exit 0
+            sleep 2
+          done
+          docker logs app
+          exit 1

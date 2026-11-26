@@ -1,0 +1,444 @@
+import {
+  aceitarOrcamentoAction,
+  cancelarServicoAction,
+  cancelarVisitaAction,
+  confirmarConclusaoAction,
+  contrapropostaAction,
+  enviarOrcamentoAction,
+  marcarFeitoAction,
+  proporVisitaAction,
+  recusarOrcamentoAction,
+  remarcarServicoAction,
+  responderContrapropostaAction,
+  responderVisitaAction,
+} from "@/app/negociacao-actions";
+import { ActionForm } from "@/components/action-form";
+import { TextAreaField, TextField } from "@/components/fields";
+import { formatDate, formatDateTime, toDateInput } from "@/lib/dates";
+import { formatBRL } from "@/lib/money";
+import type { SessionUser } from "@/server/auth/session";
+import { pedidoContexto } from "@/server/orcamento/contexto";
+import { getNegocio } from "@/server/orcamento/negocio";
+import { listOrcamentos } from "@/server/orcamento/orcamentos";
+import { visitaAtiva } from "@/server/orcamento/visitas";
+import { DatasField } from "./datas-field";
+import { FotosConclusao } from "./fotos-conclusao";
+
+const SITUACAO_ORCAMENTO: Record<string, string> = {
+  enviado: "Aguardando o cliente",
+  em_negociacao: "Em negociação",
+  aceito: "Aceito",
+  recusado: "Recusado",
+  expirado: "Vencido",
+  substituido: "Substituído por outro",
+};
+
+function DateRadios({ name, datas }: { name: string; datas: Date[] }) {
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-1 text-sm font-medium">Escolha a data</legend>
+      {datas.map((d, i) => (
+        <label
+          key={d.toISOString()}
+          className="flex min-h-11 items-center gap-3 rounded-md border px-3"
+        >
+          <input
+            type="radio"
+            name={name}
+            value={toDateInput(d)}
+            required
+            defaultChecked={i === 0}
+            className="size-5"
+          />
+          {formatDate(d)}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/**
+ * Visita técnica, orçamentos, negociação e fechamento do pedido. Mostra a
+ * cada perfil só as ações que cabem a ele (as actions conferem de novo no servidor).
+ */
+export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedidoId: number }) {
+  const ctx = await pedidoContexto(user, pedidoId);
+  if (!ctx || (!ctx.isCliente && !ctx.isPrestador && !ctx.isDono)) return null;
+  const { pedido, isCliente, isPrestador } = ctx;
+  if (!pedido.prestadorId && pedido.status !== "cancelado") return null;
+
+  const [visita, orcamentos, negocio] = await Promise.all([
+    visitaAtiva(pedidoId, pedido.prestadorId),
+    listOrcamentos(pedidoId),
+    getNegocio(pedidoId),
+  ]);
+  // O prestador só vê os orçamentos dele (um anterior pode ter sido de outro).
+  const visiveis = isPrestador
+    ? orcamentos.filter((o) => o.prestadorId === pedido.prestadorId)
+    : orcamentos;
+  const ativo =
+    visiveis.find((o) => o.situacao === "enviado" || o.situacao === "em_negociacao") ?? null;
+  const rodadaPendente = ativo?.rodadas.find((r) => r.situacao === "pendente") ?? null;
+  const antesDoOrcamento = ["pego", "visita_marcada"].includes(pedido.status);
+  const podeOrcar =
+    isPrestador && ["pego", "visita_marcada", "orcado", "em_negociacao"].includes(pedido.status);
+  const hidden = (extra: Record<string, string | number>) =>
+    Object.entries({ pedidoId, ...extra }).map(([k, v]) => (
+      <input key={k} type="hidden" name={k} value={v} />
+    ));
+
+  return (
+    <section
+      aria-labelledby="titulo-negociacao"
+      className="grid gap-4 rounded-lg border p-4"
+      data-testid="negociacao"
+    >
+      <h2 id="titulo-negociacao" className="text-lg font-semibold">
+        Orçamento
+      </h2>
+
+      {/* Negócio fechado */}
+      {negocio ? (
+        <div
+          className="grid gap-3 rounded-md bg-emerald-50 p-3 text-emerald-950"
+          data-testid="negocio"
+        >
+          <p className="font-semibold">
+            {negocio.situacao === "concluido"
+              ? "Serviço concluído"
+              : negocio.situacao === "cancelado"
+                ? "Serviço cancelado"
+                : "Negócio fechado"}
+          </p>
+          <p>
+            {formatBRL(negocio.valorCentavos)} · serviço em {formatDate(negocio.dataServico)}
+          </p>
+          {negocio.situacao === "agendado" && negocio.feitoPeloPrestadorEm ? (
+            <p className="text-sm">
+              O prestador marcou como feito em {formatDateTime(negocio.feitoPeloPrestadorEm)}.
+            </p>
+          ) : null}
+          {negocio.situacao === "agendado" && isPrestador ? (
+            <FotosConclusao pedidoId={pedidoId} />
+          ) : null}
+          {negocio.situacao === "agendado" && isPrestador && !negocio.feitoPeloPrestadorEm ? (
+            <ActionForm
+              action={marcarFeitoAction}
+              submitLabel="Marcar serviço como feito"
+              confirmMessage="Confirmar que o serviço foi feito?"
+            >
+              {hidden({ negocioId: negocio.id })}
+            </ActionForm>
+          ) : null}
+          {negocio.situacao === "agendado" && isCliente && negocio.feitoPeloPrestadorEm ? (
+            <ActionForm
+              action={confirmarConclusaoAction}
+              submitLabel="Confirmar que o serviço foi concluído"
+            >
+              {hidden({ negocioId: negocio.id })}
+            </ActionForm>
+          ) : null}
+          {negocio.situacao === "agendado" && (isCliente || isPrestador) ? (
+            <details>
+              <summary className="cursor-pointer text-sm underline underline-offset-4">
+                Remarcar ou cancelar o serviço
+              </summary>
+              <div className="mt-3 grid gap-4">
+                <ActionForm
+                  action={remarcarServicoAction}
+                  submitLabel="Remarcar"
+                  buttonVariant="outline"
+                >
+                  {hidden({ negocioId: negocio.id })}
+                  <TextField
+                    name="data"
+                    label="Nova data"
+                    type="date"
+                    required
+                    id={`remarcar-${negocio.id}`}
+                  />
+                  <TextField
+                    name="motivo"
+                    label="Motivo (opcional)"
+                    maxLength={200}
+                    id={`remarcar-motivo-${negocio.id}`}
+                  />
+                </ActionForm>
+                <ActionForm
+                  action={cancelarServicoAction}
+                  submitLabel="Cancelar o serviço"
+                  buttonVariant="destructive"
+                  confirmMessage="Cancelar o serviço combinado? O pedido fica cancelado."
+                >
+                  {hidden({ negocioId: negocio.id })}
+                  <TextField
+                    name="motivo"
+                    label="Motivo (opcional)"
+                    maxLength={200}
+                    id={`cancelar-motivo-${negocio.id}`}
+                  />
+                </ActionForm>
+              </div>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Visita técnica */}
+      {antesDoOrcamento ? (
+        <div className="grid gap-3" data-testid="visita">
+          <h3 className="font-medium">Visita técnica (opcional)</h3>
+          {visita ? (
+            <div className="grid gap-2 rounded-md bg-muted/50 p-3">
+              <p>
+                {visita.situacao === "confirmada"
+                  ? "Visita marcada para "
+                  : "Visita proposta para "}
+                <strong>{formatDateTime(visita.dataHora)}</strong>
+                {visita.situacao === "proposta"
+                  ? ` (proposta por ${visita.propostaPor.name})`
+                  : null}
+              </p>
+              {visita.situacao === "proposta" &&
+              visita.propostaPorId !== user.id &&
+              (isCliente || isPrestador) ? (
+                <div className="flex flex-wrap gap-2">
+                  <ActionForm action={responderVisitaAction} submitLabel="Confirmar visita">
+                    {hidden({ visitaId: visita.id, aceitar: "sim" })}
+                  </ActionForm>
+                  <ActionForm
+                    action={responderVisitaAction}
+                    submitLabel="Não posso nesse horário"
+                    buttonVariant="outline"
+                  >
+                    {hidden({ visitaId: visita.id, aceitar: "nao" })}
+                  </ActionForm>
+                </div>
+              ) : null}
+              {isCliente || isPrestador ? (
+                <ActionForm
+                  action={cancelarVisitaAction}
+                  submitLabel="Cancelar visita"
+                  buttonVariant="ghost"
+                  confirmMessage="Cancelar a visita?"
+                >
+                  {hidden({ visitaId: visita.id })}
+                </ActionForm>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {isPrestador
+                ? "Se precisar ver o local antes, proponha uma visita. Se não, mande o orçamento direto."
+                : "Nenhuma visita combinada."}
+            </p>
+          )}
+          {isPrestador || (isCliente && visita) ? (
+            <details>
+              <summary className="cursor-pointer text-sm underline underline-offset-4">
+                {visita ? "Sugerir outro horário" : "Propor visita"}
+              </summary>
+              <ActionForm
+                action={proporVisitaAction}
+                submitLabel={visita ? "Sugerir horário" : "Propor visita"}
+                className="mt-3"
+              >
+                {hidden({})}
+                <TextField
+                  name="dataHora"
+                  label="Data e horário"
+                  type="datetime-local"
+                  required
+                  id="visita-data"
+                />
+              </ActionForm>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Orçamentos */}
+      {visiveis.length === 0 && !negocio ? (
+        <p className="text-sm text-muted-foreground">
+          {isPrestador
+            ? "Você ainda não mandou orçamento."
+            : "O prestador ainda não mandou o orçamento."}
+        </p>
+      ) : null}
+      <ul className="grid gap-3">
+        {visiveis.map((o) => (
+          <li key={o.id} className="grid gap-2 rounded-md border p-3" data-testid="orcamento">
+            <p className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xl font-bold">{formatBRL(o.valorCentavos)}</span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-sm">
+                {SITUACAO_ORCAMENTO[o.situacao]}
+              </span>
+            </p>
+            <p className="text-sm">Datas possíveis: {o.datas.map(formatDate).join(" · ")}</p>
+            {o.observacao ? (
+              <p className="whitespace-pre-wrap break-words text-sm">{o.observacao}</p>
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              Enviado em {formatDateTime(o.createdAt)} por {o.prestador.user.name} · vale até{" "}
+              {formatDate(o.validoAte)}
+            </p>
+            {o.rodadas.map((r) => (
+              <div key={r.id} className="rounded-md bg-muted/50 p-2 text-sm" data-testid="rodada">
+                <p>
+                  Contraproposta do cliente:
+                  {r.valorCentavos !== null ? ` valor ${formatBRL(r.valorCentavos)}` : ""}
+                  {r.datas.length ? ` · datas ${r.datas.map(formatDate).join(", ")}` : ""}
+                  {" · "}
+                  <strong>
+                    {r.situacao === "pendente"
+                      ? "aguardando o prestador"
+                      : r.situacao === "aceita"
+                        ? "aceita"
+                        : "recusada"}
+                  </strong>
+                </p>
+                {r.mensagem ? (
+                  <p className="whitespace-pre-wrap break-words">“{r.mensagem}”</p>
+                ) : null}
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+
+      {/* Ações do cliente sobre o orçamento ativo */}
+      {isCliente && ativo && !rodadaPendente ? (
+        <div className="grid gap-4 rounded-md border-2 border-primary p-3">
+          <h3 className="font-medium">O que você quer fazer?</h3>
+          <ActionForm
+            action={aceitarOrcamentoAction}
+            submitLabel={`Aceitar ${formatBRL(ativo.valorCentavos)}`}
+            buttonClassName="h-12 text-base"
+          >
+            {hidden({ orcamentoId: ativo.id })}
+            <DateRadios name="data" datas={ativo.datas} />
+          </ActionForm>
+          <details>
+            <summary className="cursor-pointer text-sm underline underline-offset-4">
+              Sugerir outras datas ou outro valor
+            </summary>
+            <ActionForm
+              action={contrapropostaAction}
+              submitLabel="Enviar contraproposta"
+              buttonVariant="outline"
+              className="mt-3"
+            >
+              {hidden({ orcamentoId: ativo.id })}
+              <TextField
+                name="valor"
+                label="Valor que você propõe (opcional)"
+                inputMode="decimal"
+                maxLength={20}
+                placeholder="1.200,00"
+                id="contra-valor"
+              />
+              <DatasField name="datas" label="Outras datas (opcional)" />
+              <TextAreaField
+                name="mensagem"
+                label="Mensagem (opcional)"
+                maxLength={500}
+                rows={2}
+                id="contra-mensagem"
+              />
+            </ActionForm>
+          </details>
+          <details>
+            <summary className="cursor-pointer text-sm underline underline-offset-4">
+              Recusar o orçamento
+            </summary>
+            <ActionForm
+              action={recusarOrcamentoAction}
+              submitLabel="Recusar de vez"
+              buttonVariant="destructive"
+              confirmMessage="Recusar este orçamento? A negociação com este prestador acaba e o pedido volta para a fila."
+              className="mt-3"
+            >
+              {hidden({ orcamentoId: ativo.id })}
+              <TextField
+                name="motivo"
+                label="Motivo (opcional)"
+                maxLength={200}
+                id="recusar-motivo"
+              />
+            </ActionForm>
+          </details>
+        </div>
+      ) : null}
+      {isCliente && rodadaPendente ? (
+        <p className="text-sm">Sua contraproposta foi enviada. Aguarde a resposta do prestador.</p>
+      ) : null}
+
+      {/* Prestador responde à contraproposta */}
+      {isPrestador && ativo && rodadaPendente ? (
+        <div className="grid gap-3 rounded-md border-2 border-primary p-3">
+          <h3 className="font-medium">Responder à contraproposta</h3>
+          <ActionForm
+            action={responderContrapropostaAction}
+            submitLabel={`Aceitar ${formatBRL(rodadaPendente.valorCentavos ?? ativo.valorCentavos)}`}
+          >
+            {hidden({ rodadaId: rodadaPendente.id, aceitar: "sim" })}
+            <DateRadios
+              name="data"
+              datas={rodadaPendente.datas.length ? rodadaPendente.datas : ativo.datas}
+            />
+          </ActionForm>
+          <ActionForm
+            action={responderContrapropostaAction}
+            submitLabel="Recusar (vale o orçamento original)"
+            buttonVariant="outline"
+          >
+            {hidden({ rodadaId: rodadaPendente.id, aceitar: "nao" })}
+          </ActionForm>
+        </div>
+      ) : null}
+
+      {/* Prestador envia (ou reenvia) orçamento */}
+      {podeOrcar ? (
+        <details open={visiveis.length === 0}>
+          <summary className="cursor-pointer font-medium underline underline-offset-4">
+            {visiveis.length === 0
+              ? "Enviar orçamento"
+              : "Enviar novo orçamento (substitui o atual)"}
+          </summary>
+          <ActionForm
+            action={enviarOrcamentoAction}
+            submitLabel="Enviar orçamento"
+            className="mt-3"
+          >
+            {hidden({})}
+            <TextField
+              name="valor"
+              label="Valor (R$)"
+              inputMode="decimal"
+              required
+              maxLength={20}
+              placeholder="1.500,00"
+              id="orc-valor"
+            />
+            <DatasField name="datas" label="Datas em que você pode fazer" required />
+            <TextAreaField
+              name="observacao"
+              label="Observação (opcional)"
+              maxLength={1000}
+              rows={3}
+              id="orc-obs"
+              hint="Ex.: material incluso, forma de pagamento, duração."
+            />
+            <TextField
+              name="validadeDias"
+              label="Vale por quantos dias"
+              type="number"
+              defaultValue={7}
+              id="orc-validade"
+            />
+          </ActionForm>
+        </details>
+      ) : null}
+    </section>
+  );
+}
