@@ -6,7 +6,8 @@ services:
       POSTGRES_PASSWORD: reforma
       POSTGRES_DB: reforma
     ports:
-      - "5432:5432"
+      # Só nesta máquina, não na rede.
+      - "127.0.0.1:5432:5432"
     volumes:
       - reforma-db:/var/lib/postgresql/data
       # Cria o banco reforma_test na primeira subida do volume.
