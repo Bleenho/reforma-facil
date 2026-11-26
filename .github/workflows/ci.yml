@@ -56,3 +56,35 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  imagem:
+    name: Build das imagens Docker (sem publicar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Imagem do app
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          target: runner
+          push: false
+          load: true
+          tags: reforma-facil:ci
+      - name: Imagem de migration
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          target: migrate
+          push: false
+          tags: reforma-facil-migrate:ci
+      - name: App sobe e responde na porta 3000
+        run: |
+          docker run -d --name app -p 3000:3000 reforma-facil:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/ > /dev/null && echo "App respondeu." && exit 0
+            sleep 2
+          done
+          docker logs app
+          exit 1
