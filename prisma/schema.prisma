@@ -1,0 +1,11 @@
+// Banco Postgres compartilhado com outros projetos do dono.
+// Tudo deste app fica no schema reforma_facil: todo model e enum leva @@schema("reforma_facil").
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["reforma_facil"]
+}

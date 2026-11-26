@@ -9,6 +9,8 @@ services:
       - "5432:5432"
     volumes:
       - reforma-db:/var/lib/postgresql/data
+      # Cria o banco reforma_test na primeira subida do volume.
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
 
 volumes:
   reforma-db:
