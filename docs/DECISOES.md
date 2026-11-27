@@ -132,3 +132,11 @@ Pontos que a spec deixa em aberto ou que precisaram de escolha. O dono revisa no
 ## Domínio
 - **Domínio de produção: `reformarapidabrasil.com.br`** (no lugar de `deformafacil.agendota.com`, que estava na spec). O `www.` redireciona (308) para o domínio principal, para login e cookies valerem num endereço só. Registros DNS e passo a passo em `docs/dns.md`.
 - **Marca: "Reforma Rápida Brasil"** (decidido pelo dono junto com o domínio), em todas as telas, e-mails e no remetente; o repositório continua `reforma-facil`.
+
+## Repaginação de UX (pedido do dono, depois dos objetivos 0 a 10)
+- **Identidade:** logo e cores da imagem enviada pelo dono (originais em `docs/marca/`): azul-noite, ciano e prata. Nome continua **Reforma Rápida Brasil**, com o slogan **"A solução está a um clique"**. Logo recortada do fundo preto por `scripts/gerar-marca.mjs` (gera `public/marca/logo.png`, `logo-claro.png` e os ícones do app em `src/app/icon.png` e `apple-icon.png`).
+- **Tema:** escuro por padrão (cara da marca) com botão para claro (`next-themes`, guardado no navegador). Cores como variáveis em `src/app/globals.css`, conferidas para contraste nos dois temas. Cada serviço tem cor e ícone (`src/components/segment-visual.ts`): Reforma ciano, Limpeza verde, Frete azul, Guincho laranja; segmento novo cai num visual padrão.
+- **Fontes:** Montserrat (títulos) e Inter (texto), servidas pelo próprio app (`@fontsource`), sem depender do Google Fonts no build.
+- **Navegação:** no celular, topo com logo, sino de avisos e botão "Menu"; barra inferior com 4 atalhos por perfil, tirados do mesmo `MENU_BY_ROLE` do menu (só a lista de quais entram; nada de configuração repetida, como pede o aceite 2.1.3). Cliente: Novo pedido, Meus pedidos, Suporte, Conta. **Suporte** abre o WhatsApp da empresa (`SUPORTE_WHATSAPP`); sem a variável, o item não aparece. "Favoritos" do mockup não entrou (seria funcionalidade nova). No computador, menu fixo na lateral.
+- **Página inicial:** landing com chamada, cards de serviço no estilo do mockup, "Como funciona" em 3 passos, faixa de confiança e rodapé.
+- **Regras de negócio:** nenhuma mudou. Só foi acrescentado o slug do segmento em algumas consultas (para o ícone). Os botões novos de WhatsApp/Ligar usam o mesmo telefone que já aparecia na tela (o contato do cliente continua só depois que o prestador pega o pedido).

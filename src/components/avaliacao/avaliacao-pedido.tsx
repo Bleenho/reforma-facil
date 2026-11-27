@@ -1,3 +1,4 @@
+import { Star } from "lucide-react";
 import { avaliarAction, responderAvaliacaoAction } from "@/app/avaliacao-actions";
 import { ActionForm } from "@/components/action-form";
 import { TextAreaField } from "@/components/fields";
@@ -35,7 +36,7 @@ export async function AvaliacaoPedido({
       className="panel"
       data-testid="avaliacao"
     >
-      <h2 id="titulo-avaliacao" className="mb-3 text-lg font-semibold">
+      <h2 id="titulo-avaliacao" className="mb-3 text-lg font-bold">
         Avaliação do serviço
       </h2>
       {avaliacao ? (
@@ -49,7 +50,7 @@ export async function AvaliacaoPedido({
             {avaliacao.visivel ? "" : " · oculto pelos donos"}
           </p>
           {avaliacao.resposta ? (
-            <div className="rounded-md bg-muted/50 p-3 text-sm" data-testid="resposta-avaliacao">
+            <div className="rounded-xl bg-muted/60 p-3 text-sm" data-testid="resposta-avaliacao">
               <p className="font-medium">Resposta do prestador</p>
               <p className="whitespace-pre-wrap break-words">{avaliacao.resposta.texto}</p>
             </div>
@@ -83,8 +84,15 @@ export async function AvaliacaoPedido({
             <legend className="mb-1 text-sm font-medium">Sua nota</legend>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
-                <label key={n} className="flex min-h-11 items-center gap-2 rounded-md border px-3">
-                  <input type="radio" name="nota" value={n} required className="size-5" />
+                <label key={n} className="option-chip gap-2 px-3">
+                  <input
+                    type="radio"
+                    name="nota"
+                    value={n}
+                    required
+                    className="size-5 accent-primary"
+                  />
+                  <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
                   {n} {n === 1 ? "estrela" : "estrelas"}
                 </label>
               ))}

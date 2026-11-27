@@ -1,7 +1,9 @@
+import { UserPen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
 import { LogoutButton } from "@/components/logout-button";
+import { ProfileCard } from "@/components/profile-card";
 import { Button } from "@/components/ui/button";
 import { formatPhone } from "@/lib/br";
 import { requireCliente } from "@/server/clientes/clientes";
@@ -13,26 +15,22 @@ export default async function ClienteContaPage() {
   return (
     <>
       <PageHeader title="Minha conta" />
-      <dl className="mb-6 grid gap-3">
-        <div>
-          <dt className="text-sm text-muted-foreground">Nome</dt>
-          <dd className="text-lg">{cliente.perfil.nome}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Telefone</dt>
-          <dd className="text-lg">{formatPhone(cliente.perfil.telefone)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">E-mail</dt>
-          <dd className="text-lg break-all">{cliente.email}</dd>
-        </div>
-      </dl>
-      <div className="flex flex-wrap gap-3">
+      <ProfileCard
+        nome={cliente.perfil.nome}
+        rows={[
+          { label: "Nome", value: cliente.perfil.nome },
+          { label: "Telefone", value: formatPhone(cliente.perfil.telefone) },
+          { label: "E-mail", value: cliente.email },
+        ]}
+      >
         <Button asChild className="h-11">
-          <Link href="/cliente/cadastro?next=/cliente/conta">Alterar nome ou telefone</Link>
+          <Link href="/cliente/cadastro?next=/cliente/conta">
+            <UserPen aria-hidden />
+            Alterar nome ou telefone
+          </Link>
         </Button>
         <LogoutButton className="h-11" />
-      </div>
+      </ProfileCard>
     </>
   );
 }

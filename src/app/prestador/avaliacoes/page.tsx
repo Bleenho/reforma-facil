@@ -25,7 +25,7 @@ export default async function PrestadorAvaliacoesPage({
       <ResumoPrestador prestadorId={prestadorId} page={page} basePath="/prestador/avaliacoes" />
       <Link
         href={`/perfil/prestador/${prestadorId}`}
-        className="mt-4 inline-block text-sm underline underline-offset-4"
+        className="mt-4 inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline"
       >
         Ver meu perfil como os clientes veem
       </Link>

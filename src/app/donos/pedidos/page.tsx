@@ -1,4 +1,8 @@
+import { ChevronLeft, ChevronRight, MapPin, SearchX } from "lucide-react";
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/empty-state";
+import { PedidoStatusBadge } from "@/components/pedido-status";
+import { SegmentIcon } from "@/components/segment-icon";
 import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -8,7 +12,8 @@ import { STATUS_LABEL } from "@/server/pedidos/labels";
 
 export const metadata: Metadata = { title: "Pedidos | Donos | Reforma Rápida Brasil" };
 
-const selectClass = "h-11 w-full rounded-md border border-input bg-transparent px-3 text-base";
+const selectClass =
+  "h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export default async function DonosPedidosPage({
   searchParams,
@@ -100,29 +105,34 @@ export default async function DonosPedidosPage({
         </div>
       </form>
 
-      {lista.items.length === 0 ? <p>Nenhum pedido com esses filtros.</p> : null}
+      {lista.items.length === 0 ? (
+        <EmptyState icon={SearchX} title="Nenhum pedido com esses filtros." />
+      ) : null}
       <ul className="grid gap-3">
         {lista.items.map((p) => (
           <li key={p.id} data-testid="pedido-dono">
             <Link
               href={`/donos/pedidos/${p.id}`}
-              className="block panel transition-colors hover:border-primary/50 hover:bg-accent"
+              className="panel flex items-center gap-3 transition-colors hover:border-primary/50 hover:bg-accent"
             >
-              <p className="flex flex-wrap items-center justify-between gap-2 font-semibold">
-                <span>
-                  #{p.id} · {p.subsegmento.segmento.nome} › {p.subsegmento.nome}
-                </span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-sm font-medium">
-                  {STATUS_LABEL[p.status]}
-                </span>
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {p.bairro}, {p.cidade.nome}/{p.cidade.uf} ·{" "}
-                {p.createdAt.toLocaleDateString("pt-BR")} · cliente {p.cliente.name}
-              </p>
-              <p className="text-sm">
-                {p.prestador ? `Prestador: ${p.prestador.user.name}` : "Ninguém pegou ainda"}
-              </p>
+              <SegmentIcon slug={p.subsegmento.segmento.slug} />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                  <span>
+                    #{p.id} · {p.subsegmento.segmento.nome} › {p.subsegmento.nome}
+                  </span>
+                  <PedidoStatusBadge status={p.status} />
+                </p>
+                <p className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <MapPin className="size-3.5 shrink-0" aria-hidden />
+                  {p.bairro}, {p.cidade.nome}/{p.cidade.uf} ·{" "}
+                  {p.createdAt.toLocaleDateString("pt-BR")} · cliente {p.cliente.name}
+                </p>
+                <p className="text-sm">
+                  {p.prestador ? `Prestador: ${p.prestador.user.name}` : "Ninguém pegou ainda"}
+                </p>
+              </div>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             </Link>
           </li>
         ))}
@@ -130,9 +140,12 @@ export default async function DonosPedidosPage({
       {lista.pages > 1 ? (
         <nav aria-label="Páginas" className="mt-4 flex items-center justify-between">
           {lista.page > 1 ? (
-            <Link href={pageLink(lista.page - 1)} className="underline underline-offset-4">
-              ← Anterior
-            </Link>
+            <Button asChild variant="outline" className="h-11">
+              <Link href={pageLink(lista.page - 1)}>
+                <ChevronLeft aria-hidden />
+                Anterior
+              </Link>
+            </Button>
           ) : (
             <span />
           )}
@@ -140,9 +153,12 @@ export default async function DonosPedidosPage({
             Página {lista.page} de {lista.pages}
           </span>
           {lista.page < lista.pages ? (
-            <Link href={pageLink(lista.page + 1)} className="underline underline-offset-4">
-              Próxima →
-            </Link>
+            <Button asChild variant="outline" className="h-11">
+              <Link href={pageLink(lista.page + 1)}>
+                Próxima
+                <ChevronRight aria-hidden />
+              </Link>
+            </Button>
           ) : (
             <span />
           )}

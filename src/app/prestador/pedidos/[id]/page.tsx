@@ -1,9 +1,10 @@
+import { MessageCircle, Phone } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pegarPedidoAction, soltarPedidoAction } from "@/app/pedido-actions";
 import { ActionForm } from "@/components/action-form";
 import { AvaliacaoPedido } from "@/components/avaliacao/avaliacao-pedido";
+import { BackLink } from "@/components/back-link";
 import { Chat } from "@/components/chat/chat";
 import { Negociacao } from "@/components/negociacao/negociacao";
 import { PedidoResumo } from "@/components/pedido-resumo";
@@ -29,17 +30,12 @@ export default async function PrestadorPedidoPage({ params }: { params: Promise<
 
   return (
     <div className="grid gap-6">
-      <Link
-        href={isMine ? "/prestador/meus-pedidos" : "/prestador/fila"}
-        className="text-sm underline underline-offset-4"
-      >
-        ← Voltar
-      </Link>
+      <BackLink href={isMine ? "/prestador/meus-pedidos" : "/prestador/fila"}>Voltar</BackLink>
       <h1 className="sr-only">Pedido {pedido.id}</h1>
       <PedidoResumo pedido={pedido} />
 
       {pedido.status === "aberto" && !isMine ? (
-        <section className="panel">
+        <section className="panel card-tone">
           <p className="mb-3 text-sm text-muted-foreground">
             Ao pegar o pedido, ele sai da fila dos outros prestadores e você passa a ver o contato
             do cliente.
@@ -56,25 +52,44 @@ export default async function PrestadorPedidoPage({ params }: { params: Promise<
       ) : null}
 
       {isMine && contato ? (
-        <section className="panel" aria-labelledby="titulo-contato">
-          <h2 id="titulo-contato" className="mb-2 text-lg font-semibold">
+        <section className="panel card-tone" aria-labelledby="titulo-contato">
+          <h2 id="titulo-contato" className="mb-3 text-lg font-bold">
             Contato do cliente
           </h2>
-          <p className="font-medium">{contato.nome}</p>
-          <p>{formatPhone(contato.telefone)}</p>
-          <p className="break-all text-sm text-muted-foreground">{contato.email}</p>
-          <Button asChild className="mt-3 min-h-11">
-            <a
-              href={whatsappUrl(
-                contato.telefone,
-                `Olá, ${contato.nome}! Sou ${user.name}, do Reforma Rápida Brasil, sobre o seu pedido.`,
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
+          <div className="flex items-center gap-3">
+            <span
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/15 font-display text-lg font-extrabold text-brand"
+              aria-hidden
             >
-              Chamar no WhatsApp
-            </a>
-          </Button>
+              {contato.nome.trim().charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold">{contato.nome}</p>
+              <p>{formatPhone(contato.telefone)}</p>
+              <p className="break-all text-sm text-muted-foreground">{contato.email}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button asChild className="min-h-11">
+              <a
+                href={whatsappUrl(
+                  contato.telefone,
+                  `Olá, ${contato.nome}! Sou ${user.name}, do Reforma Rápida Brasil, sobre o seu pedido.`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle aria-hidden />
+                Chamar no WhatsApp
+              </a>
+            </Button>
+            <Button asChild variant="outline" className="min-h-11">
+              <a href={`tel:+${contato.telefone}`}>
+                <Phone aria-hidden />
+                Ligar
+              </a>
+            </Button>
+          </div>
         </section>
       ) : null}
 
@@ -85,7 +100,7 @@ export default async function PrestadorPedidoPage({ params }: { params: Promise<
 
       {canSoltar ? (
         <section className="panel">
-          <h2 className="mb-1 text-lg font-semibold">Não vai poder atender?</h2>
+          <h2 className="mb-1 text-lg font-bold">Não vai poder atender?</h2>
           <p className="mb-3 text-sm text-muted-foreground">
             O pedido volta para a fila e o cliente é avisado.
           </p>

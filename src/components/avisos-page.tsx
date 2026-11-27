@@ -1,4 +1,6 @@
+import { Bell, BellOff } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { marcarAvisosLidosAction } from "@/app/pedido-actions";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/app-shell";
@@ -26,18 +28,27 @@ export async function AvisosPage({ userId }: { userId: string }) {
           ) : null
         }
       />
-      {avisos.length === 0 ? <p>Nenhum aviso ainda.</p> : null}
+      {avisos.length === 0 ? <EmptyState icon={BellOff} title="Nenhum aviso ainda." /> : null}
       <ul className="grid gap-2">
         {avisos.map((a) => (
           <li
             key={a.id}
             data-testid="aviso"
             className={cn(
-              "flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3",
-              !a.lidaEm && "border-primary bg-primary/5",
+              "flex items-start gap-3 rounded-2xl border bg-card p-3.5",
+              !a.lidaEm && "border-primary/50 bg-primary/5",
             )}
           >
-            <div>
+            <span
+              className={cn(
+                "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full",
+                a.lidaEm ? "bg-muted text-muted-foreground" : "bg-primary/15 text-brand",
+              )}
+              aria-hidden
+            >
+              <Bell className="size-4.5" />
+            </span>
+            <div className="min-w-0 flex-1">
               <Link href={a.link} className="font-medium underline-offset-4 hover:underline">
                 {a.texto}
               </Link>

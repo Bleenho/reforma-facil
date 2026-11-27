@@ -1,5 +1,15 @@
+import {
+  CircleCheckBig,
+  CircleDollarSign,
+  CircleSlash,
+  Handshake,
+  Inbox,
+  MessagesSquare,
+  Percent,
+  UserCheck,
+} from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { StatCard } from "@/components/stat-card";
 import { PageHeader } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/server/auth/session";
@@ -8,7 +18,8 @@ import { painelDonos, parsePeriodo } from "@/server/donos/painel";
 export const metadata: Metadata = { title: "Início | Donos | Reforma Rápida Brasil" };
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const inputClass = "h-11 rounded-md border border-input bg-transparent px-3 text-base";
+const inputClass =
+  "h-11 rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export default async function DonosPage({
   searchParams,
@@ -23,33 +34,49 @@ export default async function DonosPage({
       label: "Abertos (ninguém pegou)",
       value: painel.counts.aberto,
       href: "/donos/pedidos?status=aberto",
+      icon: Inbox,
+      tone: "var(--info)",
     },
     {
       label: "Com prestador",
       value: painel.counts.pego + painel.counts.visita_marcada + painel.counts.orcado,
       href: "/donos/pedidos?status=pego",
+      icon: UserCheck,
+      tone: "var(--brand)",
     },
     {
       label: "Em negociação",
       value: painel.counts.em_negociacao,
       href: "/donos/pedidos?status=em_negociacao",
+      icon: MessagesSquare,
+      tone: "var(--warning)",
     },
-    { label: "Fechados", value: painel.counts.fechado, href: "/donos/pedidos?status=fechado" },
+    {
+      label: "Fechados",
+      value: painel.counts.fechado,
+      href: "/donos/pedidos?status=fechado",
+      icon: Handshake,
+      tone: "var(--success)",
+    },
     {
       label: "Concluídos",
       value: painel.counts.concluido,
       href: "/donos/pedidos?status=concluido",
+      icon: CircleCheckBig,
+      tone: "var(--success)",
     },
     {
       label: "Cancelados",
       value: painel.counts.cancelado,
       href: "/donos/pedidos?status=cancelado",
+      icon: CircleSlash,
+      tone: "var(--muted-foreground)",
     },
   ];
   return (
     <>
       <PageHeader title={`Olá, ${user.name}`} description={`Números de ${periodo.label}.`} />
-      <form method="get" className="mb-6 flex flex-wrap items-end gap-3" aria-label="Período">
+      <form method="get" className="panel mb-6 flex flex-wrap items-end gap-3" aria-label="Período">
         <label className="grid gap-1 text-sm">
           De
           <input type="date" name="de" defaultValue={periodo.deStr} className={inputClass} />
@@ -62,27 +89,31 @@ export default async function DonosPage({
           Ver período
         </Button>
       </form>
-      <ul className="grid gap-3 sm:grid-cols-3" data-testid="painel">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="painel">
         {cards.map((c) => (
           <li key={c.label}>
-            <Link href={c.href} className="block panel transition-colors hover:border-primary/50 hover:bg-accent">
-              <p className="text-3xl font-bold">{c.value}</p>
-              <p className="text-sm text-muted-foreground">{c.label}</p>
-            </Link>
+            <StatCard icon={c.icon} tone={c.tone} href={c.href} value={c.value} label={c.label} />
           </li>
         ))}
       </ul>
       <section className="mt-6 grid gap-3 sm:grid-cols-2">
-        <div className="panel">
-          <p className="text-3xl font-bold" data-testid="valor-fechado">
+        <div
+          className="panel card-tone"
+          style={{ "--tone": "var(--success)" } as React.CSSProperties}
+        >
+          <CircleDollarSign className="size-6 text-success" aria-hidden />
+          <p className="mt-3 font-display text-3xl font-extrabold" data-testid="valor-fechado">
             {brl(painel.valorFechado)}
           </p>
           <p className="text-sm text-muted-foreground">
             Valor dos negócios fechados no período ({painel.negociosFechados})
           </p>
         </div>
-        <div className="panel">
-          <p className="text-3xl font-bold">{brl(painel.comissaoEstimada)}</p>
+        <div className="panel card-tone">
+          <Percent className="size-6 text-brand" aria-hidden />
+          <p className="mt-3 font-display text-3xl font-extrabold">
+            {brl(painel.comissaoEstimada)}
+          </p>
           <p className="text-sm text-muted-foreground">
             Comissão estimada ({(painel.comissaoPercentual * 100).toLocaleString("pt-BR")}%)
           </p>

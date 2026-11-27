@@ -1,12 +1,4 @@
-import {
-  CarFront,
-  House,
-  Sparkles,
-  Trees,
-  Truck,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { CarFront, House, Sparkles, Trees, Truck, Wrench, type LucideIcon } from "lucide-react";
 
 export type SegmentVisual = {
   icon: LucideIcon;
@@ -17,10 +9,22 @@ export type SegmentVisual = {
 };
 
 const VISUALS: { match: RegExp; visual: SegmentVisual }[] = [
-  { match: /reforma|obra|constru/, visual: { icon: House, tone: "var(--seg-reforma)", tagline: "Rápida" } },
-  { match: /limpeza|faxina/, visual: { icon: Sparkles, tone: "var(--seg-limpeza)", tagline: "Rápida" } },
-  { match: /frete|mudanc|carreto/, visual: { icon: Truck, tone: "var(--seg-frete)", tagline: "Rápido" } },
-  { match: /guincho|reboque/, visual: { icon: CarFront, tone: "var(--seg-guincho)", tagline: "Rápido" } },
+  {
+    match: /reforma|obra|constru/,
+    visual: { icon: House, tone: "var(--seg-reforma)", tagline: "Rápida" },
+  },
+  {
+    match: /limpeza|faxina/,
+    visual: { icon: Sparkles, tone: "var(--seg-limpeza)", tagline: "Rápida" },
+  },
+  {
+    match: /frete|mudanc|carreto/,
+    visual: { icon: Truck, tone: "var(--seg-frete)", tagline: "Rápido" },
+  },
+  {
+    match: /guincho|reboque/,
+    visual: { icon: CarFront, tone: "var(--seg-guincho)", tagline: "Rápido" },
+  },
   { match: /jardi|poda/, visual: { icon: Trees, tone: "var(--seg-limpeza)", tagline: null } },
 ];
 

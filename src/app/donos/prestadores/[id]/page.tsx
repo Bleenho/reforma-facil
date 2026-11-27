@@ -89,7 +89,7 @@ export default async function PrestadorPage({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="panel">
-          <h2 className="mb-3 text-lg font-semibold">Convite</h2>
+          <h2 className="mb-3 text-lg font-bold">Convite</h2>
           <InvitePanel
             prestadorId={prestador.id}
             nome={user.name}
@@ -101,7 +101,7 @@ export default async function PrestadorPage({
         </section>
 
         <section className="panel">
-          <h2 className="mb-1 text-lg font-semibold">Cidades atendidas</h2>
+          <h2 className="mb-1 text-lg font-bold">Cidades atendidas</h2>
           <p className="mb-3 text-sm text-muted-foreground">
             O prestador só vê pedidos das cidades listadas aqui. Sem cidade, a fila dele fica vazia.
           </p>
@@ -147,7 +147,7 @@ export default async function PrestadorPage({
       </div>
 
       <section className="mt-6 panel">
-        <h2 className="mb-3 text-lg font-semibold">Dados do prestador</h2>
+        <h2 className="mb-3 text-lg font-bold">Dados do prestador</h2>
         <ActionForm
           action={updatePrestadorAction}
           submitLabel="Salvar dados"
@@ -169,7 +169,7 @@ export default async function PrestadorPage({
       </section>
 
       <section className="mt-6 panel" aria-labelledby="titulo-pedidos-prestador">
-        <h2 id="titulo-pedidos-prestador" className="mb-3 text-lg font-semibold">
+        <h2 id="titulo-pedidos-prestador" className="mb-3 text-lg font-bold">
           Pedidos deste prestador
         </h2>
         <AvaliacaoResumoDonos prestadorId={prestador.id} />
@@ -195,7 +195,7 @@ export default async function PrestadorPage({
       </section>
 
       <section className="mt-6 panel">
-        <h2 className="mb-1 text-lg font-semibold">
+        <h2 className="mb-1 text-lg font-bold">
           {user.active ? "Desativar prestador" : "Reativar prestador"}
         </h2>
         <p className="mb-3 text-sm text-muted-foreground">

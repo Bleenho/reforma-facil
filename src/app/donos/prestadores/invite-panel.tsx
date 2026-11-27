@@ -50,7 +50,7 @@ export function InvitePanel({
       {status ? <p className="text-sm">{LABEL[status]}</p> : null}
       <FormMessage error={state.error} />
       {state.link ? (
-        <div className="grid gap-3 rounded-md bg-muted/50 p-3">
+        <div className="grid gap-3 rounded-xl bg-muted/60 p-3">
           <p className="text-sm font-medium">Link do convite (aparece só agora):</p>
           <p className="break-all font-mono text-sm" data-testid="link-convite">
             {state.link}

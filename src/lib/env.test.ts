@@ -23,4 +23,19 @@ describe("parseServerEnv", () => {
   it("recusa APP_URL que não é URL", () => {
     expect(() => parseServerEnv({ DATABASE_URL: "x", APP_URL: "não é url" })).toThrow(/APP_URL/);
   });
+
+  it("SUPORTE_WHATSAPP: opcional, só dígitos com DDI e DDD", () => {
+    expect(parseServerEnv({ DATABASE_URL: "x" }).SUPORTE_WHATSAPP).toBeUndefined();
+    expect(
+      parseServerEnv({ DATABASE_URL: "x", SUPORTE_WHATSAPP: "" }).SUPORTE_WHATSAPP,
+    ).toBeUndefined();
+    expect(
+      parseServerEnv({ DATABASE_URL: "x", SUPORTE_WHATSAPP: "5511999999999" }).SUPORTE_WHATSAPP,
+    ).toBe("5511999999999");
+    for (const ruim of ["(11) 99999-9999", "+5511999999999", "11999999999", "55119999999990000"]) {
+      expect(() => parseServerEnv({ DATABASE_URL: "x", SUPORTE_WHATSAPP: ruim })).toThrow(
+        /SUPORTE_WHATSAPP/,
+      );
+    }
+  });
 });

@@ -60,7 +60,10 @@ export function SegmentPicker({ catalog }: { catalog: Catalog }) {
                     className="size-9 shrink-0 sm:size-11 text-[var(--tone)] drop-shadow-[0_0_10px_var(--tone)]"
                     aria-hidden
                   />
-                  <span className="font-display text-xl leading-none font-extrabold sm:text-2xl" aria-hidden>
+                  <span
+                    className="font-display text-xl leading-none font-extrabold sm:text-2xl"
+                    aria-hidden
+                  >
                     {s.nome}
                     {v.tagline ? (
                       <span className="block text-[var(--tone)] italic">{v.tagline}</span>
@@ -69,7 +72,8 @@ export function SegmentPicker({ catalog }: { catalog: Catalog }) {
                 </span>
                 <span className="flex items-end justify-between gap-3" aria-hidden>
                   <span className="text-xs text-muted-foreground sm:text-sm">
-                    {s.descricao ?? `${s.subsegmentos.length} tipo(s) de serviço`}
+                    {s.descricao ??
+                      (s.subsegmentos.length > 0 ? "Toque para ver as opções" : "Em breve")}
                   </span>
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/10 transition-colors group-hover:bg-[var(--tone)] group-hover:text-background">
                     <ChevronRight className="size-5" />

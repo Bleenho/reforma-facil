@@ -21,7 +21,9 @@ export function AuthCard({
           <CardTitle className="text-2xl">
             <h1>{title}</h1>
           </CardTitle>
-          {description ? <CardDescription className="text-base">{description}</CardDescription> : null}
+          {description ? (
+            <CardDescription className="text-base">{description}</CardDescription>
+          ) : null}
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>

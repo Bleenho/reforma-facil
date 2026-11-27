@@ -19,7 +19,10 @@ export function BottomBar({ items }: { items: readonly MenuItem[] }) {
       aria-label="Atalhos"
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
+      <ul
+        className="mx-auto grid max-w-md"
+        style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
+      >
         {items.map((item) => {
           const Icon = item.icon ? MENU_ICONS[item.icon] : null;
           const active = !item.external && item.href === activeHref;
@@ -29,7 +32,12 @@ export function BottomBar({ items }: { items: readonly MenuItem[] }) {
           );
           const content = (
             <>
-              {Icon ? <Icon className={cn("size-6", active && "drop-shadow-[0_0_8px_var(--brand)]")} aria-hidden /> : null}
+              {Icon ? (
+                <Icon
+                  className={cn("size-6", active && "drop-shadow-[0_0_8px_var(--brand)]")}
+                  aria-hidden
+                />
+              ) : null}
               <span className="truncate">{item.label}</span>
             </>
           );
@@ -40,7 +48,11 @@ export function BottomBar({ items }: { items: readonly MenuItem[] }) {
                   {content}
                 </a>
               ) : (
-                <Link href={item.href} aria-current={active ? "page" : undefined} className={className}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={className}
+                >
                   {content}
                 </Link>
               )}

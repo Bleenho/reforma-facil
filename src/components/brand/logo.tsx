@@ -58,7 +58,9 @@ export function Logo({
         className={size === "lg" ? "h-16" : size === "sm" ? "h-7" : "h-9"}
       />
       <span className="flex flex-col leading-tight">
-        <BrandName className={size === "lg" ? "text-2xl" : size === "sm" ? "text-base" : "text-lg"} />
+        <BrandName
+          className={size === "lg" ? "text-2xl" : size === "sm" ? "text-base" : "text-lg"}
+        />
         {slogan ? <span className="text-xs text-muted-foreground italic">{SLOGAN}</span> : null}
       </span>
     </span>

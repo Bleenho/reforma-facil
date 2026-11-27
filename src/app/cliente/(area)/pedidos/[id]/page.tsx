@@ -74,7 +74,7 @@ export default async function ClientePedidoPage({
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button asChild size="sm" className="h-10">
+            <Button asChild size="sm" className="h-11">
               <a
                 href={whatsappUrl(
                   pedido.prestador.telefone,
@@ -87,13 +87,13 @@ export default async function ClientePedidoPage({
                 WhatsApp
               </a>
             </Button>
-            <Button asChild size="sm" variant="outline" className="h-10">
+            <Button asChild size="sm" variant="outline" className="h-11">
               <a href={`tel:+${pedido.prestador.telefone}`}>
                 <Phone aria-hidden />
                 Ligar
               </a>
             </Button>
-            <Button asChild size="sm" variant="ghost" className="h-10">
+            <Button asChild size="sm" variant="ghost" className="h-11">
               <Link href={`/perfil/prestador/${pedido.prestador.id}`}>
                 <Star aria-hidden />
                 Ver avaliações do prestador

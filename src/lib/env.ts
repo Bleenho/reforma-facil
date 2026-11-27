@@ -21,7 +21,7 @@ const serverEnvSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z
       .string()
-      .regex(/^d{12,13}$/, "só dígitos, com DDI e DDD (ex.: 5511999999999)")
+      .regex(/^\d{12,13}$/, "só dígitos, com DDI e DDD (ex.: 5511999999999)")
       .optional(),
   ),
 });

@@ -160,6 +160,12 @@
   }
   html {
     color-scheme: light;
+    /* Rolar até um campo/botão não o deixa atrás do topo fixo nem da barra inferior. */
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    @media (width >= 48rem) {
+      scroll-padding-bottom: 1rem;
+    }
   }
   html.dark {
     color-scheme: dark;
@@ -186,7 +192,11 @@
 @utility card-tone {
   border-color: color-mix(in oklab, var(--tone, var(--brand)) 45%, transparent);
   background:
-    radial-gradient(120% 120% at 0% 0%, color-mix(in oklab, var(--tone, var(--brand)) 18%, transparent), transparent 60%),
+    radial-gradient(
+      120% 120% at 0% 0%,
+      color-mix(in oklab, var(--tone, var(--brand)) 18%, transparent),
+      transparent 60%
+    ),
     var(--card);
   box-shadow: 0 0 28px -12px color-mix(in oklab, var(--tone, var(--brand)) 70%, transparent);
 }
@@ -204,5 +214,28 @@
   padding: 1rem;
   @media (width >= 40rem) {
     padding: 1.25rem;
+  }
+}
+
+/* Opção de rádio/checkbox em formato de cartão, fácil de tocar. */
+@utility option-chip {
+  display: flex;
+  min-height: 3rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: calc(var(--radius) * 1.1);
+  border-width: 1px;
+  background-color: var(--card);
+  padding-inline: 1rem;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+  &:has(:checked) {
+    border-color: var(--primary);
+    background-color: color-mix(in oklab, var(--primary) 10%, var(--card));
+  }
+  &:has(:focus-visible) {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
   }
 }

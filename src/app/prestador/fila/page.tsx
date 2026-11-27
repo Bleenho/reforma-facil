@@ -1,7 +1,10 @@
+import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
+import { EmptyState } from "@/components/empty-state";
 import { FilaCard } from "@/components/fila-card";
+import { Button } from "@/components/ui/button";
 import { requireRole } from "@/server/auth/session";
 import { filaDoPrestador } from "@/server/pedidos/consultas";
 
@@ -23,9 +26,10 @@ export default async function FilaPage({
         description="Pedidos dos seus serviços e cidades, do mais novo para o mais antigo. Pegue um para conversar com o cliente."
       />
       {fila.items.length === 0 ? (
-        <p className="panel">
-          Nenhum pedido aberto agora. Você recebe um aviso quando chegar um novo.
-        </p>
+        <EmptyState
+          icon={Inbox}
+          title="Nenhum pedido aberto agora. Você recebe um aviso quando chegar um novo."
+        />
       ) : (
         <ul className="grid gap-3">
           {fila.items.map((item) => (
@@ -38,12 +42,12 @@ export default async function FilaPage({
       {fila.pages > 1 ? (
         <nav aria-label="Páginas" className="mt-4 flex items-center justify-between">
           {fila.page > 1 ? (
-            <Link
-              href={`/prestador/fila?pagina=${fila.page - 1}`}
-              className="underline underline-offset-4"
-            >
-              ← Mais novos
-            </Link>
+            <Button asChild variant="outline" className="h-11">
+              <Link href={`/prestador/fila?pagina=${fila.page - 1}`}>
+                <ChevronLeft aria-hidden />
+                Mais novos
+              </Link>
+            </Button>
           ) : (
             <span />
           )}
@@ -51,12 +55,12 @@ export default async function FilaPage({
             Página {fila.page} de {fila.pages}
           </span>
           {fila.page < fila.pages ? (
-            <Link
-              href={`/prestador/fila?pagina=${fila.page + 1}`}
-              className="underline underline-offset-4"
-            >
-              Mais antigos →
-            </Link>
+            <Button asChild variant="outline" className="h-11">
+              <Link href={`/prestador/fila?pagina=${fila.page + 1}`}>
+                Mais antigos
+                <ChevronRight aria-hidden />
+              </Link>
+            </Button>
           ) : (
             <span />
           )}

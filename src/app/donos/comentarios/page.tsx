@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/empty-state";
+import { MessageSquareOff } from "lucide-react";
 import Link from "next/link";
 import { moderarAction } from "@/app/avaliacao-actions";
 import { ActionForm } from "@/components/action-form";
@@ -50,7 +52,9 @@ export default async function ComentariosPage({
           </Link>
         ))}
       </nav>
-      {avaliacoes.length === 0 ? <p>Nenhum comentário.</p> : null}
+      {avaliacoes.length === 0 ? (
+        <EmptyState icon={MessageSquareOff} title="Nenhum comentário." />
+      ) : null}
       <ul className="grid gap-3">
         {avaliacoes.map((a) => (
           <li
@@ -82,7 +86,7 @@ export default async function ComentariosPage({
               · {formatDate(a.createdAt)}
             </p>
             {a.resposta ? (
-              <p className="rounded-md bg-muted/50 p-2 text-sm">Resposta: {a.resposta.texto}</p>
+              <p className="rounded-xl bg-muted/60 p-2 text-sm">Resposta: {a.resposta.texto}</p>
             ) : null}
             {a.moderacoes.length > 0 ? (
               <ul className="text-xs text-muted-foreground">
@@ -95,7 +99,7 @@ export default async function ComentariosPage({
               </ul>
             ) : null}
             <details>
-              <summary className="cursor-pointer text-sm underline underline-offset-4">
+              <summary className="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">
                 {a.visivel ? "Ocultar" : "Reexibir"}
               </summary>
               <ActionForm

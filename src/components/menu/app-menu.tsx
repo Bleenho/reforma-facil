@@ -62,7 +62,7 @@ export function AppMenu({
         <Link href={home} className="flex min-w-0 items-center gap-2.5 rounded-md">
           <LogoMark className="h-7 md:h-10" priority />
           <span className="flex min-w-0 flex-col leading-tight">
-            <BrandName className="truncate text-[15px] md:text-lg" />
+            <BrandName className="truncate text-[15px] md:text-base" />
             <span className="truncate text-xs text-muted-foreground">{title}</span>
           </span>
         </Link>

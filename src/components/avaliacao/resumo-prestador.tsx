@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
+import { Star } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { resumoPrestador } from "@/server/avaliacoes/avaliacoes";
 import { Stars } from "./stars";
@@ -20,11 +22,11 @@ export async function ResumoPrestador({
       className="grid gap-3"
       data-testid="resumo-avaliacoes"
     >
-      <h2 id="titulo-avaliacoes" className="text-lg font-semibold">
+      <h2 id="titulo-avaliacoes" className="text-lg font-bold">
         Avaliações
       </h2>
       {resumo.media === null ? (
-        <p>Ainda sem avaliações.</p>
+        <EmptyState icon={Star} title="Ainda sem avaliações." />
       ) : (
         <p className="flex flex-wrap items-center gap-2">
           <span className="text-3xl font-bold">{resumo.media.toLocaleString("pt-BR")}</span>
@@ -45,7 +47,7 @@ export async function ResumoPrestador({
               <p className="mt-1 whitespace-pre-wrap break-words">{a.comentario}</p>
             ) : null}
             {a.resposta ? (
-              <div className="mt-2 rounded-md bg-muted/50 p-2 text-sm">
+              <div className="mt-2 rounded-xl bg-muted/60 p-2 text-sm">
                 <p className="font-medium">Resposta do prestador</p>
                 <p className="whitespace-pre-wrap break-words">{a.resposta.texto}</p>
               </div>

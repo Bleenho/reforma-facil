@@ -33,7 +33,7 @@ export default async function DonoPedidoPage({ params }: { params: Promise<{ id:
 
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="panel">
-          <h2 className="mb-2 text-lg font-semibold">Cliente</h2>
+          <h2 className="mb-2 text-lg font-bold">Cliente</h2>
           <p className="font-medium">{pedido.cliente.clientePerfil?.nome ?? pedido.cliente.name}</p>
           {pedido.cliente.clientePerfil ? (
             <p>{formatPhone(pedido.cliente.clientePerfil.telefone)}</p>
@@ -41,7 +41,7 @@ export default async function DonoPedidoPage({ params }: { params: Promise<{ id:
           <p className="break-all text-sm text-muted-foreground">{pedido.cliente.email}</p>
         </section>
         <section className="panel">
-          <h2 className="mb-2 text-lg font-semibold">Prestador</h2>
+          <h2 className="mb-2 text-lg font-bold">Prestador</h2>
           {pedido.prestador ? (
             <>
               <Link

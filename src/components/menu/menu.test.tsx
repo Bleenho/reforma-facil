@@ -6,7 +6,8 @@ let pathname = "/donos";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 import { AppMenu } from "./app-menu";
-import { findActiveHref, getMenuItems, MENU_BY_ROLE } from "./config";
+import { BottomBar } from "./bottom-bar";
+import { findActiveHref, getBottomItems, getMenuItems, MENU_BY_ROLE } from "./config";
 
 describe("configuração do menu", () => {
   it("tem itens por perfil, com rótulo e rota", () => {
@@ -76,5 +77,54 @@ describe("AppMenu", () => {
       "page",
     );
     expect(screen.queryByRole("link", { name: "Segmentos" })).toBeNull();
+  });
+});
+
+describe("barra inferior do celular", () => {
+  it("tem no máximo 4 atalhos por perfil e só rotas internas, fora o Suporte", () => {
+    for (const role of ["dono", "prestador", "cliente"] as const) {
+      const items = getBottomItems(role, "https://wa.me/5511999999999");
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.length).toBeLessThanOrEqual(4);
+      for (const item of items) {
+        if (item.external) expect(item.href.startsWith("https://wa.me/")).toBe(true);
+        else expect(item.href.startsWith("/")).toBe(true);
+      }
+    }
+  });
+
+  it("usa os mesmos itens do menu principal (sem repetir configuração)", () => {
+    for (const role of ["dono", "prestador", "cliente"] as const) {
+      const menuHrefs = getMenuItems(role).map((i) => i.href);
+      for (const item of getBottomItems(role, null)) expect(menuHrefs).toContain(item.href);
+    }
+  });
+
+  it("Suporte só aparece quando o WhatsApp está configurado", () => {
+    expect(getBottomItems("cliente", null).map((i) => i.label)).toEqual([
+      "Novo pedido",
+      "Meus pedidos",
+      "Conta",
+    ]);
+    const comSuporte = getBottomItems("cliente", "https://wa.me/5511999999999?text=oi");
+    expect(comSuporte.find((i) => i.label === "Suporte")?.href).toBe(
+      "https://wa.me/5511999999999?text=oi",
+    );
+    expect(getBottomItems("hacker", "https://wa.me/1")).toEqual([]);
+  });
+
+  it("marca o atalho da tela atual e abre o Suporte em nova aba", () => {
+    pathname = "/cliente";
+    render(<BottomBar items={getBottomItems("cliente", "https://wa.me/5511999999999")} />);
+    const nav = screen.getByRole("navigation", { name: "Atalhos" });
+    expect(nav).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Meus pedidos" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Novo pedido" })).not.toHaveAttribute("aria-current");
+    const suporte = screen.getByRole("link", { name: "Suporte" });
+    expect(suporte).toHaveAttribute("target", "_blank");
+    expect(suporte).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
 });

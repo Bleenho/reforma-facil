@@ -38,17 +38,14 @@ function DateRadios({ name, datas }: { name: string; datas: Date[] }) {
     <fieldset className="grid gap-2">
       <legend className="mb-1 text-sm font-medium">Escolha a data</legend>
       {datas.map((d, i) => (
-        <label
-          key={d.toISOString()}
-          className="flex min-h-11 items-center gap-3 rounded-md border px-3"
-        >
+        <label key={d.toISOString()} className="option-chip">
           <input
             type="radio"
             name={name}
             value={toDateInput(d)}
             required
             defaultChecked={i === 0}
-            className="size-5"
+            className="size-5 accent-primary"
           />
           {formatDate(d)}
         </label>
@@ -93,14 +90,14 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
       className="grid gap-4 panel"
       data-testid="negociacao"
     >
-      <h2 id="titulo-negociacao" className="text-lg font-semibold">
+      <h2 id="titulo-negociacao" className="text-lg font-bold">
         Orçamento
       </h2>
 
       {/* Negócio fechado */}
       {negocio ? (
         <div
-          className="grid gap-3 rounded-md bg-emerald-50 p-3 text-emerald-950"
+          className="grid gap-3 rounded-xl border border-success/40 bg-success/10 p-4"
           data-testid="negocio"
         >
           <p className="font-semibold">
@@ -140,7 +137,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
           ) : null}
           {negocio.situacao === "agendado" && (isCliente || isPrestador) ? (
             <details>
-              <summary className="cursor-pointer text-sm underline underline-offset-4">
+              <summary className="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">
                 Remarcar ou cancelar o serviço
               </summary>
               <div className="mt-3 grid gap-4">
@@ -189,7 +186,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
         <div className="grid gap-3" data-testid="visita">
           <h3 className="font-medium">Visita técnica (opcional)</h3>
           {visita ? (
-            <div className="grid gap-2 rounded-md bg-muted/50 p-3">
+            <div className="grid gap-2 rounded-xl bg-muted/60 p-3">
               <p>
                 {visita.situacao === "confirmada"
                   ? "Visita marcada para "
@@ -235,7 +232,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
           )}
           {isPrestador || (isCliente && visita) ? (
             <details>
-              <summary className="cursor-pointer text-sm underline underline-offset-4">
+              <summary className="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">
                 {visita ? "Sugerir outro horário" : "Propor visita"}
               </summary>
               <ActionForm
@@ -269,7 +266,9 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
         {visiveis.map((o) => (
           <li key={o.id} className="grid gap-2 panel" data-testid="orcamento">
             <p className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xl font-bold">{formatBRL(o.valorCentavos)}</span>
+              <span className="font-display text-2xl font-extrabold text-brand">
+                {formatBRL(o.valorCentavos)}
+              </span>
               <span className="rounded-full bg-muted px-2 py-0.5 text-sm">
                 {SITUACAO_ORCAMENTO[o.situacao]}
               </span>
@@ -283,7 +282,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
               {formatDate(o.validoAte)}
             </p>
             {o.rodadas.map((r) => (
-              <div key={r.id} className="rounded-md bg-muted/50 p-2 text-sm" data-testid="rodada">
+              <div key={r.id} className="rounded-xl bg-muted/60 p-2 text-sm" data-testid="rodada">
                 <p>
                   Contraproposta do cliente:
                   {r.valorCentavos !== null ? ` valor ${formatBRL(r.valorCentavos)}` : ""}
@@ -308,7 +307,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
 
       {/* Ações do cliente sobre o orçamento ativo */}
       {isCliente && ativo && !rodadaPendente ? (
-        <div className="grid gap-4 rounded-md border-2 border-primary p-3">
+        <div className="grid gap-4 card-tone rounded-2xl border p-4">
           <h3 className="font-medium">O que você quer fazer?</h3>
           <ActionForm
             action={aceitarOrcamentoAction}
@@ -319,7 +318,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
             <DateRadios name="data" datas={ativo.datas} />
           </ActionForm>
           <details>
-            <summary className="cursor-pointer text-sm underline underline-offset-4">
+            <summary className="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">
               Sugerir outras datas ou outro valor
             </summary>
             <ActionForm
@@ -348,7 +347,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
             </ActionForm>
           </details>
           <details>
-            <summary className="cursor-pointer text-sm underline underline-offset-4">
+            <summary className="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">
               Recusar o orçamento
             </summary>
             <ActionForm
@@ -375,7 +374,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
 
       {/* Prestador responde à contraproposta */}
       {isPrestador && ativo && rodadaPendente ? (
-        <div className="grid gap-3 rounded-md border-2 border-primary p-3">
+        <div className="grid gap-3 card-tone rounded-2xl border p-4">
           <h3 className="font-medium">Responder à contraproposta</h3>
           <ActionForm
             action={responderContrapropostaAction}

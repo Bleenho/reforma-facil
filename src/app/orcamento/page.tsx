@@ -39,7 +39,7 @@ export default async function OrcamentoPage({
   return (
     <div className="min-h-dvh">
       <SiteHeader>
-        <Button asChild size="sm" variant="outline" className="h-10 rounded-full px-4">
+        <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-4">
           <Link href="/cliente">Meus pedidos</Link>
         </Button>
       </SiteHeader>

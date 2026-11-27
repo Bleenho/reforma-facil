@@ -250,7 +250,7 @@ export function OrcamentoForm({
                     type="button"
                     aria-label={`Tirar a foto ${i + 1}`}
                     onClick={() => setFotos((cur) => cur.filter((_, j) => j !== i))}
-                    className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-black/70 text-white"
+                    className="absolute top-1 right-1 flex size-10 items-center justify-center rounded-full bg-black/70 text-white"
                   >
                     <X className="size-4" aria-hidden />
                   </button>

@@ -42,11 +42,15 @@ const CONFIANCA = [
     titulo: "Grátis e sem compromisso",
     texto: "Pedir orçamento não custa nada.",
   },
-  { icon: Star, titulo: "Prestadores avaliados", texto: "Veja as notas de outros clientes." },
+  {
+    icon: Star,
+    titulo: "Prestadores avaliados",
+    texto: "Os clientes dão nota a cada serviço concluído.",
+  },
   {
     icon: ShieldCheck,
     titulo: "Seus dados protegidos",
-    texto: "Nome e telefone só aparecem para quem pegar o seu pedido.",
+    texto: "Seu contato só aparece para o prestador que pegar o pedido e para a nossa equipe.",
   },
 ];
 
@@ -66,13 +70,13 @@ export default async function Home() {
     <div className="min-h-dvh">
       <SiteHeader>
         {user ? (
-          <Button asChild size="sm" variant="outline" className="h-10 rounded-full px-4">
+          <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-4">
             <Link href={homeFor(user)}>
               {user.role === "cliente" ? "Meus pedidos" : "Minha área"}
             </Link>
           </Button>
         ) : (
-          <Button asChild size="sm" variant="outline" className="h-10 rounded-full px-4">
+          <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-4">
             <Link href="/cliente/entrar">Entrar</Link>
           </Button>
         )}

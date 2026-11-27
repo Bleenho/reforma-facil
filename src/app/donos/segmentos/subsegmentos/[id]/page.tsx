@@ -153,7 +153,7 @@ export default async function SubsegmentoPerguntasPage({
               </div>
             </div>
             <details className="mt-2">
-              <summary className="cursor-pointer text-sm underline underline-offset-4">
+              <summary className="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">
                 Editar pergunta
               </summary>
               <ActionForm
@@ -178,7 +178,7 @@ export default async function SubsegmentoPerguntasPage({
       </ol>
 
       <section className="panel">
-        <h2 className="mb-3 text-lg font-semibold">Nova pergunta</h2>
+        <h2 className="mb-3 text-lg font-bold">Nova pergunta</h2>
         <ActionForm
           action={createPerguntaAction}
           submitLabel="Adicionar pergunta"

@@ -14,7 +14,7 @@ const filaSelect = {
   prazo: true,
   status: true,
   cidade: { select: { nome: true, uf: true } },
-  subsegmento: { select: { nome: true, segmento: { select: { nome: true } } } },
+  subsegmento: { select: { nome: true, segmento: { select: { nome: true, slug: true } } } },
   _count: { select: { fotos: { where: { etapa: "pedido" } } } },
 } as const;
 

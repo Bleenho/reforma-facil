@@ -88,7 +88,7 @@ export async function listPedidosDonos(f: FiltrosPedidos) {
         createdAt: true,
         bairro: true,
         cidade: { select: { nome: true, uf: true } },
-        subsegmento: { select: { nome: true, segmento: { select: { nome: true } } } },
+        subsegmento: { select: { nome: true, segmento: { select: { nome: true, slug: true } } } },
         prestador: { select: { id: true, user: { select: { name: true } } } },
         cliente: { select: { name: true } },
       },

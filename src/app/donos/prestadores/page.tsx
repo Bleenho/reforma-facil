@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/empty-state";
+import { UserPlus } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
 import { StatusBadge } from "@/components/fields";
@@ -23,7 +25,9 @@ export default async function PrestadoresPage() {
           </Button>
         }
       />
-      {prestadores.length === 0 ? <p>Nenhum prestador cadastrado ainda.</p> : null}
+      {prestadores.length === 0 ? (
+        <EmptyState icon={UserPlus} title="Nenhum prestador cadastrado ainda." />
+      ) : null}
       <ul className="grid gap-3">
         {prestadores.map((p) => (
           <li key={p.id} data-testid="prestador">

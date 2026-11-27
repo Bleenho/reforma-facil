@@ -60,7 +60,7 @@ export async function createUser(options: {
   return id;
 }
 
-type StoredEmail = { to: string; subject: string; text: string };
+type StoredEmail = { id: string; to: string; subject: string; text: string };
 
 /** Último e-mail enviado para o endereço (caixa de desenvolvimento dos e2e). */
 export function lastEmailTo(to: string): StoredEmail | undefined {
@@ -125,13 +125,16 @@ export async function setupPrestadorPintura() {
 
 /** Login do cliente pelo link mágico (lido da caixa de e-mails de desenvolvimento). */
 export async function loginClienteByLink(page: import("@playwright/test").Page, email: string) {
+  // O e-mail sai depois da resposta (after()): espera um e-mail NOVO, e não o
+  // de um teste anterior para o mesmo endereço (com link que já não vale).
+  const anterior = lastEmailTo(email)?.id;
   await page.getByLabel("Seu e-mail").fill(email);
   await page.getByRole("button", { name: "Receber link para entrar" }).click();
   await page.getByRole("status").filter({ hasText: "Pronto!" }).waitFor();
   let link: string | undefined;
-  for (let i = 0; i < 50 && !link; i++) {
+  for (let i = 0; i < 100 && !link; i++) {
     const mail = lastEmailTo(email);
-    if (mail) link = firstLink(mail.text);
+    if (mail && mail.id !== anterior) link = firstLink(mail.text);
     else await page.waitForTimeout(100);
   }
   if (!link) throw new Error("Link mágico não chegou.");

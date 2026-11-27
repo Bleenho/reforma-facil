@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/empty-state";
+import { Layers } from "lucide-react";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/app-shell";
@@ -103,14 +105,16 @@ export default async function SegmentosPage() {
         </ActionForm>
       </details>
 
-      {segmentos.length === 0 ? <p>Nenhum segmento cadastrado.</p> : null}
+      {segmentos.length === 0 ? (
+        <EmptyState icon={Layers} title="Nenhum segmento cadastrado." />
+      ) : null}
 
       <ul className="grid gap-4">
         {segmentos.map((segmento) => (
           <li key={segmento.id} className="panel" data-testid="segmento">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+                <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
                   {segmento.nome} <StatusBadge active={segmento.ativo} />
                 </h2>
                 {segmento.descricao ? (
@@ -140,7 +144,7 @@ export default async function SegmentosPage() {
             </div>
 
             <details className="mt-3">
-              <summary className="cursor-pointer text-sm underline underline-offset-4">
+              <summary className="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">
                 Editar segmento
               </summary>
               <ActionForm
@@ -196,7 +200,7 @@ export default async function SegmentosPage() {
                     </div>
                   </div>
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-sm underline underline-offset-4">
+                    <summary className="cursor-pointer text-sm font-semibold text-brand hover:underline underline-offset-4">
                       Editar subsegmento
                     </summary>
                     <ActionForm

@@ -1,6 +1,8 @@
+import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
 import { LogoutButton } from "@/components/logout-button";
+import { ProfileCard } from "@/components/profile-card";
 import { Button } from "@/components/ui/button";
 import type { SessionUser } from "@/server/auth/session";
 
@@ -9,22 +11,21 @@ export function AccountPage({ user }: { user: SessionUser }) {
   return (
     <>
       <PageHeader title="Minha conta" />
-      <dl className="mb-6 grid gap-3">
-        <div>
-          <dt className="text-sm text-muted-foreground">Nome</dt>
-          <dd className="text-lg">{user.name}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">E-mail</dt>
-          <dd className="text-lg break-all">{user.email}</dd>
-        </div>
-      </dl>
-      <div className="flex flex-wrap gap-3">
+      <ProfileCard
+        nome={user.name}
+        rows={[
+          { label: "Nome", value: user.name },
+          { label: "E-mail", value: user.email },
+        ]}
+      >
         <Button asChild className="h-11">
-          <Link href="/trocar-senha">Trocar senha</Link>
+          <Link href="/trocar-senha">
+            <KeyRound aria-hidden />
+            Trocar senha
+          </Link>
         </Button>
         <LogoutButton className="h-11" />
-      </div>
+      </ProfileCard>
     </>
   );
 }

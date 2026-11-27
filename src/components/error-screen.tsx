@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 /** Erro inesperado: mensagem simples e botão para tentar de novo (sem detalhes técnicos). */
 export function ErrorScreen({ reset }: { reset: () => void }) {
   return (
-    <div role="alert" className="mx-auto grid max-w-md justify-items-center gap-4 px-4 py-12 text-center">
+    <div
+      role="alert"
+      className="mx-auto grid max-w-md justify-items-center gap-4 px-4 py-12 text-center"
+    >
       <span className="flex size-14 items-center justify-center rounded-full bg-warning/10 text-warning">
         <TriangleAlert className="size-7" aria-hidden />
       </span>

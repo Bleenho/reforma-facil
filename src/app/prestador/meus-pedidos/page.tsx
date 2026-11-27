@@ -1,4 +1,8 @@
+import { ClipboardList } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/app-shell";
 import { FilaCard } from "@/components/fila-card";
 import { requireRole } from "@/server/auth/session";
@@ -14,7 +18,15 @@ export default async function MeusPedidosPage() {
     <>
       <PageHeader title="Meus pedidos" description="Pedidos que você pegou." />
       {pedidos.length === 0 ? (
-        <p className="panel">Você ainda não pegou nenhum pedido.</p>
+        <EmptyState
+          icon={ClipboardList}
+          title="Você ainda não pegou nenhum pedido."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/prestador/fila">Ver pedidos abertos</Link>
+            </Button>
+          }
+        />
       ) : (
         <ul className="grid gap-3">
           {pedidos.map((item) => (
