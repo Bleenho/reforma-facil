@@ -180,7 +180,7 @@ export async function listPedidosDoCliente(clienteId: string) {
       createdAt: true,
       bairro: true,
       cidade: { select: { nome: true, uf: true } },
-      subsegmento: { select: { nome: true, segmento: { select: { nome: true } } } },
+      subsegmento: { select: { nome: true, segmento: { select: { nome: true, slug: true } } } },
     },
   });
 }

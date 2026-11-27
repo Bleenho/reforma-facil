@@ -32,7 +32,7 @@ export default async function DonoPedidoPage({ params }: { params: Promise<{ id:
       <PedidoResumo pedido={pedido} />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <section className="rounded-lg border p-4">
+        <section className="panel">
           <h2 className="mb-2 text-lg font-semibold">Cliente</h2>
           <p className="font-medium">{pedido.cliente.clientePerfil?.nome ?? pedido.cliente.name}</p>
           {pedido.cliente.clientePerfil ? (
@@ -40,7 +40,7 @@ export default async function DonoPedidoPage({ params }: { params: Promise<{ id:
           ) : null}
           <p className="break-all text-sm text-muted-foreground">{pedido.cliente.email}</p>
         </section>
-        <section className="rounded-lg border p-4">
+        <section className="panel">
           <h2 className="mb-2 text-lg font-semibold">Prestador</h2>
           {pedido.prestador ? (
             <>
@@ -68,7 +68,7 @@ export default async function DonoPedidoPage({ params }: { params: Promise<{ id:
       <StatusTimeline items={historico} />
 
       {!["concluido", "cancelado"].includes(pedido.status) ? (
-        <details className="rounded-lg border p-4">
+        <details className="panel">
           <summary className="cursor-pointer font-medium">Cancelar pedido (equipe)</summary>
           <ActionForm
             action={cancelarPelaEquipeAction}

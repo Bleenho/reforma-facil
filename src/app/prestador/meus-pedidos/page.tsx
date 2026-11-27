@@ -14,7 +14,7 @@ export default async function MeusPedidosPage() {
     <>
       <PageHeader title="Meus pedidos" description="Pedidos que você pegou." />
       {pedidos.length === 0 ? (
-        <p className="rounded-lg border p-4">Você ainda não pegou nenhum pedido.</p>
+        <p className="panel">Você ainda não pegou nenhum pedido.</p>
       ) : (
         <ul className="grid gap-3">
           {pedidos.map((item) => (

@@ -110,7 +110,7 @@ export default async function SubsegmentoPerguntasPage({
       ) : null}
       <ol className="mb-6 grid gap-3">
         {sub.perguntas.map((p, index) => (
-          <li key={p.id} className="rounded-lg border p-4" data-testid="pergunta">
+          <li key={p.id} className="panel" data-testid="pergunta">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -177,7 +177,7 @@ export default async function SubsegmentoPerguntasPage({
         ))}
       </ol>
 
-      <section className="rounded-lg border p-4">
+      <section className="panel">
         <h2 className="mb-3 text-lg font-semibold">Nova pergunta</h2>
         <ActionForm
           action={createPerguntaAction}

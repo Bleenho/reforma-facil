@@ -1,4 +1,7 @@
-import { PRAZO_LABEL, STATUS_LABEL } from "@/server/pedidos/labels";
+import { CalendarClock, CalendarDays, FileText, ImageIcon, MapPin } from "lucide-react";
+import { PedidoStatusBadge } from "@/components/pedido-status";
+import { SegmentIcon } from "@/components/segment-icon";
+import { PRAZO_LABEL } from "@/server/pedidos/labels";
 import type { PrazoDesejado, StatusPedido } from "@/generated/prisma/enums";
 
 export type PedidoResumoData = {
@@ -9,7 +12,7 @@ export type PedidoResumoData = {
   descricao: string;
   prazo: PrazoDesejado;
   cidade: { nome: string; uf: string };
-  subsegmento: { nome: string; segmento: { nome: string } };
+  subsegmento: { nome: string; segmento: { nome: string; slug?: string } };
   respostas: { valor: string; pergunta: { texto: string; tipo: string } }[];
   fotos: { id: number; etapa: "pedido" | "conclusao" }[];
 };
@@ -24,43 +27,48 @@ const formatAnswer = (tipo: string, valor: string) =>
 export function PedidoResumo({ pedido }: { pedido: PedidoResumoData }) {
   return (
     <div className="grid gap-4">
-      <div>
-        <p className="text-sm text-muted-foreground">{pedido.subsegmento.segmento.nome}</p>
-        <p className="text-xl font-semibold">{pedido.subsegmento.nome}</p>
-        <p className="mt-1 inline-flex rounded-full bg-muted px-2 py-0.5 text-sm font-medium">
-          {STATUS_LABEL[pedido.status]}
-        </p>
+      <div className="flex items-start gap-4">
+        <SegmentIcon slug={pedido.subsegmento.segmento.slug} size="lg" />
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-muted-foreground">
+            {pedido.subsegmento.segmento.nome}
+          </p>
+          <p className="font-display text-2xl leading-tight font-extrabold">
+            {pedido.subsegmento.nome}
+          </p>
+          <PedidoStatusBadge status={pedido.status} className="mt-2 text-sm" />
+        </div>
       </div>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <dt className="text-sm text-muted-foreground">Local</dt>
-          <dd>
-            {pedido.bairro}, {pedido.cidade.nome}/{pedido.cidade.uf}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Prazo desejado</dt>
-          <dd>{PRAZO_LABEL[pedido.prazo]}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Pedido em</dt>
-          <dd>{pedido.createdAt.toLocaleDateString("pt-BR")}</dd>
-        </div>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        <Info icon={MapPin} label="Local">
+          {pedido.bairro}, {pedido.cidade.nome}/{pedido.cidade.uf}
+        </Info>
+        <Info icon={CalendarClock} label="Prazo desejado">
+          {PRAZO_LABEL[pedido.prazo]}
+        </Info>
+        <Info icon={CalendarDays} label="Pedido em">
+          {pedido.createdAt.toLocaleDateString("pt-BR")}
+        </Info>
       </dl>
-      <div>
-        <p className="text-sm text-muted-foreground">Descrição</p>
+      <div className="panel">
+        <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <FileText className="size-4" aria-hidden />
+          Descrição
+        </p>
         <p className="whitespace-pre-wrap break-words">{pedido.descricao}</p>
+        {pedido.respostas.length > 0 ? (
+          <dl className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2">
+            {pedido.respostas.map((r) => (
+              <div key={r.pergunta.texto}>
+                <dt className="text-sm text-muted-foreground">{r.pergunta.texto}</dt>
+                <dd className="font-medium break-words">
+                  {formatAnswer(r.pergunta.tipo, r.valor)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </div>
-      {pedido.respostas.length > 0 ? (
-        <dl className="grid gap-2">
-          {pedido.respostas.map((r) => (
-            <div key={r.pergunta.texto}>
-              <dt className="text-sm text-muted-foreground">{r.pergunta.texto}</dt>
-              <dd className="break-words">{formatAnswer(r.pergunta.tipo, r.valor)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
       <FotoGrade
         titulo="Fotos"
         fotos={pedido.fotos.filter((f) => f.etapa === "pedido")}
@@ -77,6 +85,26 @@ export function PedidoResumo({ pedido }: { pedido: PedidoResumoData }) {
   );
 }
 
+function Info({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof MapPin;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border bg-card px-3 py-2.5">
+      <Icon className="mt-0.5 size-4.5 shrink-0 text-brand" aria-hidden />
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="font-medium break-words">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
 function FotoGrade({
   titulo,
   fotos,
@@ -88,9 +116,12 @@ function FotoGrade({
 }) {
   return (
     <div>
-      <p className="mb-2 text-sm text-muted-foreground">{titulo}</p>
+      <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+        <ImageIcon className="size-4" aria-hidden />
+        {titulo}
+      </p>
       {fotos.length === 0 ? (
-        <p className="text-sm">{vazio}</p>
+        <p className="text-sm text-muted-foreground">{vazio}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {fotos.map((f, i) => (
@@ -101,7 +132,7 @@ function FotoGrade({
                   src={`/api/fotos/${f.id}`}
                   alt={`${titulo} ${i + 1}`}
                   loading="lazy"
-                  className="aspect-square w-full rounded-md border object-cover"
+                  className="aspect-square w-full rounded-xl border object-cover transition-opacity hover:opacity-90"
                   data-testid="foto-pedido"
                 />
               </a>
@@ -121,7 +152,7 @@ export const pedidoResumoSelect = {
   descricao: true,
   prazo: true,
   cidade: { select: { nome: true, uf: true } },
-  subsegmento: { select: { nome: true, segmento: { select: { nome: true } } } },
+  subsegmento: { select: { nome: true, segmento: { select: { nome: true, slug: true } } } },
   respostas: {
     orderBy: { pergunta: { ordem: "asc" } },
     select: { valor: true, pergunta: { select: { texto: true, tipo: true } } },

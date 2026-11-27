@@ -90,7 +90,7 @@ export default async function SegmentosPage() {
         description="Os clientes escolhem um segmento e um subsegmento ao pedir orçamento. Nada é excluído: desative o que não quiser mais mostrar."
       />
 
-      <details className="mb-6 rounded-lg border p-4">
+      <details className="mb-6 panel">
         <summary className="cursor-pointer text-base font-semibold">Novo segmento</summary>
         <ActionForm
           action={createSegmentoAction}
@@ -107,7 +107,7 @@ export default async function SegmentosPage() {
 
       <ul className="grid gap-4">
         {segmentos.map((segmento) => (
-          <li key={segmento.id} className="rounded-lg border p-4" data-testid="segmento">
+          <li key={segmento.id} className="panel" data-testid="segmento">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">

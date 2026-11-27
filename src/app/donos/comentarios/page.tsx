@@ -55,7 +55,7 @@ export default async function ComentariosPage({
         {avaliacoes.map((a) => (
           <li
             key={a.id}
-            className={cn("grid gap-2 rounded-lg border p-4", !a.visivel && "bg-muted/50")}
+            className={cn("grid gap-2 panel", !a.visivel && "bg-muted/50")}
             data-testid="comentario-moderacao"
           >
             <p className="flex flex-wrap items-center justify-between gap-2">

@@ -34,7 +34,7 @@ export async function ResumoPrestador({
       )}
       <ul className="grid gap-3">
         {resumo.items.map((a) => (
-          <li key={a.id} className="rounded-md border p-3" data-testid="comentario">
+          <li key={a.id} className="panel" data-testid="comentario">
             <p className="flex flex-wrap items-center gap-2">
               <Stars value={a.nota} />
               <span className="text-sm text-muted-foreground">

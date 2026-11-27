@@ -16,7 +16,7 @@ export function Stars({ value, className }: { value: number; className?: string 
           aria-hidden
           className={cn(
             "size-4",
-            n <= rounded ? "fill-amber-400 text-amber-500" : "text-muted-foreground",
+            n <= rounded ? "fill-amber-400 text-amber-400" : "text-muted-foreground/50",
           )}
         />
       ))}

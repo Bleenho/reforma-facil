@@ -23,7 +23,7 @@ export default async function FilaPage({
         description="Pedidos dos seus serviços e cidades, do mais novo para o mais antigo. Pegue um para conversar com o cliente."
       />
       {fila.items.length === 0 ? (
-        <p className="rounded-lg border p-4">
+        <p className="panel">
           Nenhum pedido aberto agora. Você recebe um aviso quando chegar um novo.
         </p>
       ) : (

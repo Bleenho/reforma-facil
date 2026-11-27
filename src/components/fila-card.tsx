@@ -28,7 +28,7 @@ export function FilaCard({
 }) {
   const resumo = item.descricao.length > 140 ? `${item.descricao.slice(0, 140)}…` : item.descricao;
   return (
-    <div className="grid gap-2 rounded-lg border p-4" data-testid="pedido-fila">
+    <div className="grid gap-2 panel" data-testid="pedido-fila">
       <Link href={`/prestador/pedidos/${item.id}`} className="block rounded-md hover:bg-accent">
         <p className="font-semibold">
           {item.subsegmento.nome}

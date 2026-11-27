@@ -39,7 +39,7 @@ export default async function PrestadorPedidoPage({ params }: { params: Promise<
       <PedidoResumo pedido={pedido} />
 
       {pedido.status === "aberto" && !isMine ? (
-        <section className="rounded-lg border p-4">
+        <section className="panel">
           <p className="mb-3 text-sm text-muted-foreground">
             Ao pegar o pedido, ele sai da fila dos outros prestadores e você passa a ver o contato
             do cliente.
@@ -56,7 +56,7 @@ export default async function PrestadorPedidoPage({ params }: { params: Promise<
       ) : null}
 
       {isMine && contato ? (
-        <section className="rounded-lg border p-4" aria-labelledby="titulo-contato">
+        <section className="panel" aria-labelledby="titulo-contato">
           <h2 id="titulo-contato" className="mb-2 text-lg font-semibold">
             Contato do cliente
           </h2>
@@ -84,7 +84,7 @@ export default async function PrestadorPedidoPage({ params }: { params: Promise<
       <StatusTimeline items={historico} />
 
       {canSoltar ? (
-        <section className="rounded-lg border p-4">
+        <section className="panel">
           <h2 className="mb-1 text-lg font-semibold">Não vai poder atender?</h2>
           <p className="mb-3 text-sm text-muted-foreground">
             O pedido volta para a fila e o cliente é avisado.

@@ -18,7 +18,7 @@ export default async function DevEmailsPage() {
       {emails.length === 0 ? <p>Nenhum e-mail ainda.</p> : null}
       <ul className="grid gap-4">
         {emails.map((email) => (
-          <li key={email.id} className="rounded-lg border p-4" data-testid="dev-email">
+          <li key={email.id} className="panel" data-testid="dev-email">
             <p className="text-sm text-muted-foreground">
               {new Date(email.sentAt).toLocaleString("pt-BR")} · para {email.to}
             </p>

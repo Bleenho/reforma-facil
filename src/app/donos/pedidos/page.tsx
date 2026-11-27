@@ -34,7 +34,7 @@ export default async function DonosPedidosPage({
 
       <form
         method="get"
-        className="mb-6 grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-3"
+        className="mb-6 grid gap-3 panel sm:grid-cols-2 lg:grid-cols-3"
         aria-label="Filtros"
       >
         <label className="grid gap-1 text-sm">
@@ -106,7 +106,7 @@ export default async function DonosPedidosPage({
           <li key={p.id} data-testid="pedido-dono">
             <Link
               href={`/donos/pedidos/${p.id}`}
-              className="block rounded-lg border p-4 hover:bg-accent"
+              className="block panel transition-colors hover:border-primary/50 hover:bg-accent"
             >
               <p className="flex flex-wrap items-center justify-between gap-2 font-semibold">
                 <span>

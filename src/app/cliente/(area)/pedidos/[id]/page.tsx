@@ -1,3 +1,4 @@
+import { ArrowLeft, MessageCircle, Phone, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +11,8 @@ import { TextField } from "@/components/fields";
 import { FormMessage } from "@/components/form-message";
 import { PedidoResumo } from "@/components/pedido-resumo";
 import { StatusTimeline } from "@/components/status-timeline";
-import { formatPhone } from "@/lib/br";
+import { Button } from "@/components/ui/button";
+import { formatPhone, whatsappUrl } from "@/lib/br";
 import { requireCliente } from "@/server/clientes/clientes";
 import { detalheParaCliente } from "@/server/pedidos/consultas";
 import { listHistorico } from "@/server/pedidos/fluxo";
@@ -36,8 +38,12 @@ export default async function ClientePedidoPage({
 
   return (
     <div className="grid gap-6">
-      <Link href="/cliente" className="text-sm underline underline-offset-4">
-        ← Meus pedidos
+      <Link
+        href="/cliente"
+        className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Meus pedidos
       </Link>
       {sp.enviado === "1" ? (
         <FormMessage success="Pedido enviado! Os prestadores do serviço e da sua cidade já podem ver. Você recebe um aviso quando alguém pegar." />
@@ -49,18 +55,51 @@ export default async function ClientePedidoPage({
       <PedidoResumo pedido={pedido} />
 
       {pedido.prestador ? (
-        <section className="rounded-lg border p-4" aria-labelledby="titulo-prestador">
-          <h2 id="titulo-prestador" className="mb-2 text-lg font-semibold">
+        <section className="panel card-tone" aria-labelledby="titulo-prestador">
+          <h2 id="titulo-prestador" className="mb-3 text-lg font-bold">
             Seu prestador
           </h2>
-          <p className="font-medium">{pedido.prestador.user.name}</p>
-          <p>{formatPhone(pedido.prestador.telefone)}</p>
-          <Link
-            href={`/perfil/prestador/${pedido.prestador.id}`}
-            className="mt-2 inline-block text-sm underline underline-offset-4"
-          >
-            Ver avaliações do prestador
-          </Link>
+          <div className="flex items-center gap-3">
+            <span
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/15 font-display text-lg font-extrabold text-brand"
+              aria-hidden
+            >
+              {pedido.prestador.user.name.trim().charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{pedido.prestador.user.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {formatPhone(pedido.prestador.telefone)}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button asChild size="sm" className="h-10">
+              <a
+                href={whatsappUrl(
+                  pedido.prestador.telefone,
+                  `Olá! Sobre o meu pedido ${pedido.id} no Reforma Rápida Brasil.`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle aria-hidden />
+                WhatsApp
+              </a>
+            </Button>
+            <Button asChild size="sm" variant="outline" className="h-10">
+              <a href={`tel:+${pedido.prestador.telefone}`}>
+                <Phone aria-hidden />
+                Ligar
+              </a>
+            </Button>
+            <Button asChild size="sm" variant="ghost" className="h-10">
+              <Link href={`/perfil/prestador/${pedido.prestador.id}`}>
+                <Star aria-hidden />
+                Ver avaliações do prestador
+              </Link>
+            </Button>
+          </div>
         </section>
       ) : null}
 
@@ -70,8 +109,10 @@ export default async function ClientePedidoPage({
       <StatusTimeline items={historico} />
 
       {CANCELAVEL_PELO_CLIENTE.includes(pedido.status) ? (
-        <details className="rounded-lg border p-4">
-          <summary className="cursor-pointer font-medium">Cancelar pedido</summary>
+        <details className="panel">
+          <summary className="cursor-pointer font-medium text-muted-foreground">
+            Cancelar pedido
+          </summary>
           <ActionForm
             action={cancelarPedidoAction}
             submitLabel="Cancelar este pedido"

@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { ArrowLeft, MapPinOff } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
+import { SegmentIcon } from "@/components/segment-icon";
+import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
 import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "@/server/auth/session";
 import { findActiveSubsegmentoBySlug, listActivePerguntas } from "@/server/catalog/catalog";
@@ -33,30 +38,35 @@ export default async function OrcamentoPage({
 
   return (
     <div className="min-h-dvh">
-      <header className="flex items-center justify-between border-b px-4 py-3">
-        <Link href="/" className="text-lg font-bold">
-          Reforma Rápida Brasil
+      <SiteHeader>
+        <Button asChild size="sm" variant="outline" className="h-10 rounded-full px-4">
+          <Link href="/cliente">Meus pedidos</Link>
+        </Button>
+      </SiteHeader>
+      <main className="mx-auto grid max-w-2xl grid-cols-1 gap-5 px-4 pt-5 pb-6">
+        <Link
+          href="/"
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Trocar o serviço
         </Link>
-        <Link href="/cliente" className="text-sm font-medium underline underline-offset-4">
-          Meus pedidos
-        </Link>
-      </header>
-      <main className="mx-auto grid max-w-lg gap-4 px-4 py-6">
-        <Link href="/" className="text-sm underline underline-offset-4">
-          ← Trocar o serviço
-        </Link>
-        <div>
-          <p className="text-sm text-muted-foreground">{sub.segmento.nome}</p>
-          <h1 className="text-2xl font-bold">Pedido de orçamento: {sub.nome}</h1>
+        <div className="flex items-center gap-4">
+          <SegmentIcon slug={sub.segmento.slug} size="lg" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-muted-foreground">{sub.segmento.nome}</p>
+            <h1 className="text-2xl font-extrabold">Pedido de orçamento: {sub.nome}</h1>
+          </div>
         </div>
         {cidades.length === 0 ? (
-          <p className="rounded-md border p-4">
-            Ainda não temos prestadores atendendo. Volte em breve!
-          </p>
+          <EmptyState
+            icon={MapPinOff}
+            title="Ainda não temos prestadores atendendo. Volte em breve!"
+          />
         ) : (
           <OrcamentoForm subsegmentoId={sub.id} perguntas={perguntas} cidades={cidades} />
         )}
-        <p className="text-sm text-muted-foreground">
+        <p className="text-center text-sm text-muted-foreground">
           Sua cidade não está na lista? Ainda não atendemos aí, mas logo chegamos.
         </p>
       </main>

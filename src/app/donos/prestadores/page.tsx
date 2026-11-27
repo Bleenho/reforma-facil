@@ -29,7 +29,7 @@ export default async function PrestadoresPage() {
           <li key={p.id} data-testid="prestador">
             <Link
               href={`/donos/prestadores/${p.id}`}
-              className="block rounded-lg border p-4 hover:bg-accent"
+              className="block panel transition-colors hover:border-primary/50 hover:bg-accent"
             >
               <p className="flex flex-wrap items-center gap-2 font-semibold">
                 {p.user.name} <StatusBadge active={p.user.active} />

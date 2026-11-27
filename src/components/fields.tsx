@@ -86,7 +86,7 @@ export function TextAreaField({
         rows={rows}
         aria-describedby={hint ? `${fieldId}-dica` : undefined}
         className={cn(
-          "w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none",
+          "w-full rounded-lg border border-input bg-card px-3 py-2 text-base shadow-xs outline-none",
           "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
         )}
       />
@@ -125,7 +125,7 @@ export function SelectField({
         name={name}
         defaultValue={defaultValue ?? ""}
         required={required}
-        className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-base"
+        className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         {placeholder ? (
           <option value="" disabled>
@@ -164,7 +164,7 @@ export function CheckboxField({
         name={name}
         value={value}
         defaultChecked={defaultChecked}
-        className="size-5"
+        className="size-5 accent-primary"
       />
       {label}
     </label>
@@ -181,8 +181,10 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
-        active ? "bg-emerald-100 text-emerald-900" : "bg-muted text-muted-foreground",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+        active
+          ? "border-success/40 bg-success/10 text-success"
+          : "border-border bg-muted text-muted-foreground",
       )}
     >
       {active ? labels[0] : labels[1]}

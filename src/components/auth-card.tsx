@@ -1,3 +1,5 @@
+import { Logo } from "@/components/brand/logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /** Moldura das telas de login e senha: centralizada, pensada para celular. */
@@ -11,14 +13,15 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-muted/40 px-4 py-8">
-      <Card className="w-full max-w-sm">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-hero px-4 py-10">
+      <ThemeToggle className="absolute top-3 right-3" />
+      <Logo href="/" slogan priority />
+      <Card className="w-full max-w-sm gap-5 border-border/80 shadow-xl shadow-black/10">
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">Reforma Rápida Brasil</p>
           <CardTitle className="text-2xl">
             <h1>{title}</h1>
           </CardTitle>
-          {description ? <CardDescription>{description}</CardDescription> : null}
+          {description ? <CardDescription className="text-base">{description}</CardDescription> : null}
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { Camera, ClipboardPen, MapPin, X } from "lucide-react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { FormMessage } from "@/components/form-message";
 import { TextAreaField, TextField } from "@/components/fields";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,32 @@ const PRAZOS = [
 ];
 
 const MAX_FOTOS = 6;
+
+/** Opção de rádio em formato de "chip" grande, fácil de tocar. */
+const OPCAO =
+  "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-card px-4 transition-colors hover:border-primary/50 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50";
+
+function Bloco({
+  icon: Icon,
+  titulo,
+  children,
+}: {
+  icon: typeof MapPin;
+  titulo: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid min-w-0 grid-cols-1 gap-5 rounded-2xl border bg-card/60 p-4 sm:p-6">
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-brand">
+          <Icon className="size-4.5" aria-hidden />
+        </span>
+        {titulo}
+      </h2>
+      {children}
+    </section>
+  );
+}
 
 function PerguntaField({ p }: { p: Pergunta }) {
   const name = `resposta_${p.id}`;
@@ -54,13 +81,13 @@ function PerguntaField({ p }: { p: Pergunta }) {
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">{label}</legend>
         {options.map((o) => (
-          <label key={o.v} className="flex min-h-11 items-center gap-3 rounded-md border px-3">
+          <label key={o.v} className={OPCAO}>
             <input
               type="radio"
               name={name}
               value={o.v}
               required={p.obrigatoria}
-              className="size-5"
+              className="size-5 accent-primary"
             />
             {o.l}
           </label>
@@ -118,98 +145,133 @@ export function OrcamentoForm({
   }, [state.pedidoId]);
 
   const busy = pending || Boolean(state.pedidoId);
+  const previews = useMemo(() => fotos.map((f) => URL.createObjectURL(f)), [fotos]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   return (
-    <form action={action} className="grid gap-5">
+    <form action={action} className="grid grid-cols-1 gap-5">
       <FormMessage error={state.error} />
       <input type="hidden" name="subsegmentoId" value={subsegmentoId} />
 
-      <div className="grid gap-2">
-        <Label htmlFor="cidadeId">Cidade</Label>
-        <select
-          id="cidadeId"
-          name="cidadeId"
-          required
-          defaultValue=""
-          className="h-12 w-full rounded-md border border-input bg-transparent px-3 text-base"
-        >
-          <option value="" disabled>
-            Escolha a cidade
-          </option>
-          {cidades.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}/{c.uf}
+      <Bloco icon={MapPin} titulo="Onde é o serviço">
+        <div className="grid gap-2">
+          <Label htmlFor="cidadeId">Cidade</Label>
+          <select
+            id="cidadeId"
+            name="cidadeId"
+            required
+            defaultValue=""
+            className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <option value="" disabled>
+              Escolha a cidade
             </option>
-          ))}
-        </select>
-      </div>
-      <TextField
-        name="bairro"
-        label="Bairro"
-        required
-        maxLength={80}
-        autoComplete="address-level3"
-      />
-      <TextAreaField
-        name="descricao"
-        label="O que você precisa?"
-        required
-        maxLength={2000}
-        rows={4}
-        hint="Conte com suas palavras: o que fazer, tamanho, material, se há urgência."
-      />
-
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-medium">Para quando?</legend>
-        {PRAZOS.map((p) => (
-          <label key={p.value} className="flex min-h-11 items-center gap-3 rounded-md border px-3">
-            <input type="radio" name="prazo" value={p.value} required className="size-5" />
-            {p.label}
-          </label>
-        ))}
-      </fieldset>
-
-      {perguntas.map((p) => (
-        <PerguntaField key={p.id} p={p} />
-      ))}
-
-      <div className="grid gap-2">
-        <Label htmlFor="fotos">Fotos (opcional, até {MAX_FOTOS})</Label>
-        <input
-          id="fotos"
-          type="file"
-          accept="image/*"
-          multiple
-          className="text-base file:mr-3 file:h-11 file:rounded-md file:border file:bg-muted file:px-3"
-          onChange={(e) => {
-            const chosen = Array.from(e.target.files ?? []).filter(
-              (f) => f.type.startsWith("image/") || f.name.match(/\.(heic|heif)$/i),
-            );
-            setFotoErro(
-              chosen.length > MAX_FOTOS
-                ? `Escolha no máximo ${MAX_FOTOS} fotos. Ficaram as ${MAX_FOTOS} primeiras.`
-                : null,
-            );
-            setFotos(chosen.slice(0, MAX_FOTOS));
-          }}
+            {cidades.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome}/{c.uf}
+              </option>
+            ))}
+          </select>
+        </div>
+        <TextField
+          name="bairro"
+          label="Bairro"
+          required
+          maxLength={80}
+          autoComplete="address-level3"
         />
-        <p className="text-sm text-muted-foreground">
-          {fotos.length > 0
-            ? `${fotos.length} foto(s) escolhida(s).`
-            : "Tire fotos do local ou escolha da galeria."}{" "}
-          Só o prestador que pegar o pedido e os donos veem.
-        </p>
-        <FormMessage error={fotoErro} />
-      </div>
+      </Bloco>
+
+      <Bloco icon={ClipboardPen} titulo="Sobre o serviço">
+        <TextAreaField
+          name="descricao"
+          label="O que você precisa?"
+          required
+          maxLength={2000}
+          rows={4}
+          hint="Conte com suas palavras: o que fazer, tamanho, material, se há urgência."
+        />
+
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 text-sm font-medium">Para quando?</legend>
+          {PRAZOS.map((p) => (
+            <label key={p.value} className={OPCAO}>
+              <input
+                type="radio"
+                name="prazo"
+                value={p.value}
+                required
+                className="size-5 accent-primary"
+              />
+              {p.label}
+            </label>
+          ))}
+        </fieldset>
+
+        {perguntas.map((p) => (
+          <PerguntaField key={p.id} p={p} />
+        ))}
+      </Bloco>
+
+      <Bloco icon={Camera} titulo="Fotos">
+        <div className="grid gap-3">
+          <Label htmlFor="fotos">Fotos (opcional, até {MAX_FOTOS})</Label>
+          <input
+            id="fotos"
+            type="file"
+            accept="image/*"
+            multiple
+            className="w-full min-w-0 rounded-xl border border-dashed bg-card p-3 text-base file:mr-3 file:h-11 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:font-semibold file:text-primary-foreground"
+            onChange={(e) => {
+              const chosen = Array.from(e.target.files ?? []).filter(
+                (f) => f.type.startsWith("image/") || f.name.match(/\.(heic|heif)$/i),
+              );
+              setFotoErro(
+                chosen.length > MAX_FOTOS
+                  ? `Escolha no máximo ${MAX_FOTOS} fotos. Ficaram as ${MAX_FOTOS} primeiras.`
+                  : null,
+              );
+              setFotos(chosen.slice(0, MAX_FOTOS));
+            }}
+          />
+          <p className="text-sm text-muted-foreground">
+            {fotos.length > 0
+              ? `${fotos.length} foto(s) escolhida(s).`
+              : "Tire fotos do local ou escolha da galeria."}{" "}
+            Só o prestador que pegar o pedido e os donos veem.
+          </p>
+          {previews.length > 0 ? (
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              {previews.map((src, i) => (
+                <li key={src} className="relative aspect-square overflow-hidden rounded-lg border">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) */}
+                  <img src={src} alt={`Foto ${i + 1}`} className="size-full object-cover" />
+                  <button
+                    type="button"
+                    aria-label={`Tirar a foto ${i + 1}`}
+                    onClick={() => setFotos((cur) => cur.filter((_, j) => j !== i))}
+                    className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-black/70 text-white"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <FormMessage error={fotoErro} />
+        </div>
+      </Bloco>
 
       {enviandoFotos ? (
         <p role="status" className="text-sm font-medium">
           {enviandoFotos}
         </p>
       ) : null}
-      <Button type="submit" disabled={busy} className="h-12 text-base">
-        {busy ? "Enviando pedido..." : "Pedir orçamento"}
-      </Button>
+      <div className="sticky bottom-0 -mx-4 border-t bg-background/90 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+        <Button type="submit" disabled={busy} size="lg" className="w-full">
+          {busy ? "Enviando pedido..." : "Pedir orçamento"}
+        </Button>
+      </div>
     </form>
   );
 }

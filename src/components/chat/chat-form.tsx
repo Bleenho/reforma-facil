@@ -34,7 +34,7 @@ export function ChatForm({ pedidoId, canWrite }: { pedidoId: number; canWrite: b
         maxLength={1000}
         rows={2}
         placeholder="Escreva sua mensagem"
-        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base"
+        className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
       />
     </ActionForm>
   );

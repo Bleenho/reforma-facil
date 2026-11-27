@@ -62,7 +62,7 @@ export function PrestadorFields({
       <fieldset className="grid gap-3">
         <legend className="mb-1 text-sm font-medium">Em quais serviços ele atua</legend>
         {catalog.map((seg) => (
-          <div key={seg.id} className="rounded-md border p-3">
+          <div key={seg.id} className="panel">
             <p className="mb-2 font-medium">{seg.nome}</p>
             {seg.subsegmentos.length === 0 ? (
               <p className="text-sm text-muted-foreground">Sem subsegmentos.</p>

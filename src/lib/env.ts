@@ -16,6 +16,14 @@ const serverEnvSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  // WhatsApp do suporte (DDI + DDD + número, só dígitos). Sem ele, o botão Suporte não aparece.
+  SUPORTE_WHATSAPP: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^d{12,13}$/, "só dígitos, com DDI e DDD (ex.: 5511999999999)")
+      .optional(),
+  ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

@@ -90,7 +90,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
   return (
     <section
       aria-labelledby="titulo-negociacao"
-      className="grid gap-4 rounded-lg border p-4"
+      className="grid gap-4 panel"
       data-testid="negociacao"
     >
       <h2 id="titulo-negociacao" className="text-lg font-semibold">
@@ -267,7 +267,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
       ) : null}
       <ul className="grid gap-3">
         {visiveis.map((o) => (
-          <li key={o.id} className="grid gap-2 rounded-md border p-3" data-testid="orcamento">
+          <li key={o.id} className="grid gap-2 panel" data-testid="orcamento">
             <p className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xl font-bold">{formatBRL(o.valorCentavos)}</span>
               <span className="rounded-full bg-muted px-2 py-0.5 text-sm">

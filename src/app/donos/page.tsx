@@ -65,7 +65,7 @@ export default async function DonosPage({
       <ul className="grid gap-3 sm:grid-cols-3" data-testid="painel">
         {cards.map((c) => (
           <li key={c.label}>
-            <Link href={c.href} className="block rounded-lg border p-4 hover:bg-accent">
+            <Link href={c.href} className="block panel transition-colors hover:border-primary/50 hover:bg-accent">
               <p className="text-3xl font-bold">{c.value}</p>
               <p className="text-sm text-muted-foreground">{c.label}</p>
             </Link>
@@ -73,7 +73,7 @@ export default async function DonosPage({
         ))}
       </ul>
       <section className="mt-6 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border p-4">
+        <div className="panel">
           <p className="text-3xl font-bold" data-testid="valor-fechado">
             {brl(painel.valorFechado)}
           </p>
@@ -81,7 +81,7 @@ export default async function DonosPage({
             Valor dos negócios fechados no período ({painel.negociosFechados})
           </p>
         </div>
-        <div className="rounded-lg border p-4">
+        <div className="panel">
           <p className="text-3xl font-bold">{brl(painel.comissaoEstimada)}</p>
           <p className="text-sm text-muted-foreground">
             Comissão estimada ({(painel.comissaoPercentual * 100).toLocaleString("pt-BR")}%)

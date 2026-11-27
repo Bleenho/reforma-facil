@@ -27,7 +27,7 @@ export default async function PrestadorPage() {
       <ul className="grid gap-3 sm:grid-cols-3">
         {cards.map((c) => (
           <li key={c.href}>
-            <Link href={c.href} className="block rounded-lg border p-4 hover:bg-accent">
+            <Link href={c.href} className="block panel transition-colors hover:border-primary/50 hover:bg-accent">
               <p className="text-3xl font-bold">{c.value}</p>
               <p className="text-sm text-muted-foreground">{c.label}</p>
             </Link>

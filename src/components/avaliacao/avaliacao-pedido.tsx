@@ -32,7 +32,7 @@ export async function AvaliacaoPedido({
     <section
       id="avaliar"
       aria-labelledby="titulo-avaliacao"
-      className="rounded-lg border p-4"
+      className="panel"
       data-testid="avaliacao"
     >
       <h2 id="titulo-avaliacao" className="mb-3 text-lg font-semibold">
