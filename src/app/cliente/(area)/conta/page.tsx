@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { formatPhone } from "@/lib/br";
 import { requireCliente } from "@/server/clientes/clientes";
 
-export const metadata: Metadata = { title: "Minha conta | De Forma Rápida" };
+export const metadata: Metadata = { title: "Minha conta | De Forma Fácil" };
 
 export default async function ClienteContaPage() {
   const cliente = await requireCliente("/cliente/conta");

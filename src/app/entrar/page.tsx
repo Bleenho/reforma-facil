@@ -4,7 +4,7 @@ import { AuthCard } from "@/components/auth-card";
 import { getSessionUser, homeFor } from "@/server/auth/session";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Entrar | De Forma Rápida" };
+export const metadata: Metadata = { title: "Entrar | De Forma Fácil" };
 
 export default async function EntrarPage() {
   const user = await getSessionUser();

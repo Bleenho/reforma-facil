@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { segmentVisual } from "./segment-visual";
+import { segmentVisual, taglineFor } from "./segment-visual";
 
 describe("visual dos serviços", () => {
   it("os 4 serviços da marca têm cor e ícone próprios", () => {
@@ -15,5 +15,15 @@ describe("visual dos serviços", () => {
     expect(padrao.tagline).toBeNull();
     expect(segmentVisual(undefined)).toEqual(padrao);
     expect(segmentVisual("")).toEqual(padrao);
+  });
+});
+
+describe("nome e logo do serviço", () => {
+  it("não repete 'Rápida' quando o nome do segmento já tem a palavra", () => {
+    const v = segmentVisual("reforma-rapida");
+    expect(v.logo).toBe("/marca/segmentos/reforma.png");
+    expect(taglineFor("Reforma Rápida", v)).toBeNull();
+    expect(taglineFor("Reforma", segmentVisual("reforma"))).toBe("Rápida");
+    expect(taglineFor("Dedetização", segmentVisual("dedetizacao"))).toBeNull();
   });
 });

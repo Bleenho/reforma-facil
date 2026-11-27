@@ -1,4 +1,4 @@
-# De Forma Rápida (reforma-facil)
+# De Forma Fácil (reforma-facil)
 
 Marketplace de serviços para imóveis. O que construir, em que ordem e com que critério de aceite está em `docs/SPEC.md`. Trabalhe um objetivo por sessão, na ordem da seção 5 da spec.
 

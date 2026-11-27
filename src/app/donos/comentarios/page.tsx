@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { requireRole } from "@/server/auth/session";
 import { listarParaModeracao } from "@/server/avaliacoes/avaliacoes";
 
-export const metadata: Metadata = { title: "Comentários | Donos | De Forma Rápida" };
+export const metadata: Metadata = { title: "Comentários | Donos | De Forma Fácil" };
 
 const FILTROS = [
   ["todas", "Todos"],

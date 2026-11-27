@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { ChatForm } from "./chat-form";
 
 const ROLE_LABEL: Record<string, string> = {
-  dono: "Equipe De Forma Rápida",
+  dono: "Equipe De Forma Fácil",
   prestador: "Prestador",
   cliente: "Cliente",
 };

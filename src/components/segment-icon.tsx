@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { segmentVisual } from "./segment-visual";
 
@@ -11,7 +12,7 @@ export function SegmentIcon({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const { icon: Icon, tone } = segmentVisual(slug);
+  const { icon: Icon, tone, logo } = segmentVisual(slug);
   return (
     <span
       style={{ "--tone": tone } as React.CSSProperties}
@@ -22,7 +23,11 @@ export function SegmentIcon({
       )}
       aria-hidden
     >
-      <Icon className={size === "lg" ? "size-7" : size === "sm" ? "size-4.5" : "size-5.5"} />
+      {logo ? (
+        <Image src={logo} alt="" width={192} height={109} className="w-[82%] h-auto" />
+      ) : (
+        <Icon className={size === "lg" ? "size-7" : size === "sm" ? "size-4.5" : "size-5.5"} />
+      )}
     </span>
   );
 }

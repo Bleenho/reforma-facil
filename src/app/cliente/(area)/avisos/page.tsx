@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AvisosPage } from "@/components/avisos-page";
 import { requireCliente } from "@/server/clientes/clientes";
 
-export const metadata: Metadata = { title: "Avisos | De Forma Rápida" };
+export const metadata: Metadata = { title: "Avisos | De Forma Fácil" };
 
 export default async function ClienteAvisosPage() {
   const cliente = await requireCliente("/cliente/avisos");

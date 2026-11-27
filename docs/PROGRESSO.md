@@ -17,11 +17,11 @@ Todos os objetivos numa branch local, com commits de salvamento por objetivo. No
 | 10 Comentários | feito |
 
 ## Para o dono configurar em produção (acumulado)
-- `BETTER_AUTH_SECRET` (aleatório, 32+ caracteres) e `BETTER_AUTH_URL` (`https://deformarapida.com.br`).
+- `BETTER_AUTH_SECRET` (aleatório, 32+ caracteres) e `BETTER_AUTH_URL` (`https://reformarapidabrasil.com.br`).
 - `OWNER_EMAIL_1`, `OWNER_EMAIL_2`, `OWNER_EMAIL_3`, `OWNER_INITIAL_PASSWORD` (10+ caracteres), depois rodar a imagem de migration e o seed.
 - `RESEND_API_KEY`, `EMAIL_FROM` (domínio verificado no Resend) e `APP_URL`.
 - Opcionais: `LOGIN_MAX_ATTEMPTS` (5), `LOGIN_LOCK_MINUTES` (15), `PASSWORD_RESET_MINUTES` (60).
-- Google (login do cliente): criar credencial OAuth "Aplicativo da Web" no Google Cloud, redirect URI `https://deformarapida.com.br/api/auth/callback/google`, publicar a tela de consentimento para usuários externos; variáveis `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+- Google (login do cliente): criar credencial OAuth "Aplicativo da Web" no Google Cloud, redirect URI `https://reformarapidabrasil.com.br/api/auth/callback/google`, publicar a tela de consentimento para usuários externos; variáveis `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 - Cloudflare R2: bucket **privado** (sem domínio público), token com permissão de leitura e escrita só nesse bucket; variáveis `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
 - Opcionais: `MAGIC_LINK_MINUTES` (15), `TRUSTED_IP_HEADER` (x-real-ip), `SUPORTE_WHATSAPP` (número do suporte com DDI e DDD, só dígitos, ex.: 5511999999999; sem ele, o botão "Suporte" não aparece).
-- Tarefas diárias: `JOBS_SECRET` (aleatório, 32+ caracteres) e um agendamento diário no Dokploy: `curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" https://deformarapida.com.br/api/jobs/diarios`. Opcionais: `AVALIACAO_LEMBRETE_DIAS` (3), `COMISSAO_PERCENTUAL` (15).
+- Tarefas diárias: `JOBS_SECRET` (aleatório, 32+ caracteres) e um agendamento diário no Dokploy: `curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" https://reformarapidabrasil.com.br/api/jobs/diarios`. Opcionais: `AVALIACAO_LEMBRETE_DIAS` (3), `COMISSAO_PERCENTUAL` (15).

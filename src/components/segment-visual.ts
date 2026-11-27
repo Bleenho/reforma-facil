@@ -6,12 +6,19 @@ export type SegmentVisual = {
   tone: string;
   /** "Rápida"/"Rápido", decorativo, como na identidade visual. */
   tagline: string | null;
+  /** Logo própria do serviço (em public/), no lugar do ícone. */
+  logo?: string;
 };
 
 const VISUALS: { match: RegExp; visual: SegmentVisual }[] = [
   {
     match: /reforma|obra|constru/,
-    visual: { icon: House, tone: "var(--seg-reforma)", tagline: "Rápida" },
+    visual: {
+      icon: House,
+      tone: "var(--seg-reforma)",
+      tagline: "Rápida",
+      logo: "/marca/segmentos/reforma.png",
+    },
   },
   {
     match: /limpeza|faxina/,
@@ -39,4 +46,10 @@ export function segmentVisual(slug: string | null | undefined): SegmentVisual {
 /** Estilo para usar a cor do serviço com as classes card-tone / text-[var(--tone)]. */
 export function toneStyle(slug: string | null | undefined): React.CSSProperties {
   return { "--tone": segmentVisual(slug).tone } as React.CSSProperties;
+}
+
+/** O "Rápida" decorativo só aparece se o nome do segmento ainda não tiver a palavra. */
+export function taglineFor(nome: string, visual: SegmentVisual): string | null {
+  if (!visual.tagline) return null;
+  return /r[áa]pid/i.test(nome) ? null : visual.tagline;
 }

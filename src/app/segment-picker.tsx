@@ -3,7 +3,8 @@
 import { ArrowRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { segmentVisual } from "@/components/segment-visual";
+import Image from "next/image";
+import { segmentVisual, taglineFor } from "@/components/segment-visual";
 import { cn } from "@/lib/utils";
 
 type Catalog = {
@@ -40,6 +41,7 @@ export function SegmentPicker({ catalog }: { catalog: Catalog }) {
         {catalog.map((s) => {
           const v = segmentVisual(s.slug);
           const Icon = v.icon;
+          const tagline = taglineFor(s.nome, v);
           const pressed = selected === s.slug;
           return (
             <li key={s.slug}>
@@ -56,17 +58,27 @@ export function SegmentPicker({ catalog }: { catalog: Catalog }) {
                 )}
               >
                 <span className="flex flex-col items-start gap-2 sm:flex-row sm:gap-3">
-                  <Icon
-                    className="size-9 shrink-0 sm:size-11 text-[var(--tone)] drop-shadow-[0_0_10px_var(--tone)]"
-                    aria-hidden
-                  />
+                  {v.logo ? (
+                    <Image
+                      src={v.logo}
+                      alt=""
+                      width={192}
+                      height={109}
+                      className="h-10 w-auto shrink-0 sm:h-12"
+                    />
+                  ) : (
+                    <Icon
+                      className="size-9 shrink-0 sm:size-11 text-[var(--tone)] drop-shadow-[0_0_10px_var(--tone)]"
+                      aria-hidden
+                    />
+                  )}
                   <span
                     className="font-display text-xl leading-none font-extrabold sm:text-2xl"
                     aria-hidden
                   >
                     {s.nome}
-                    {v.tagline ? (
-                      <span className="block text-[var(--tone)] italic">{v.tagline}</span>
+                    {tagline ? (
+                      <span className="block text-[var(--tone)] italic">{tagline}</span>
                     ) : null}
                   </span>
                 </span>

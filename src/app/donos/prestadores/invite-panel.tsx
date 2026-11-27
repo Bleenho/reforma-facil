@@ -42,7 +42,7 @@ export function InvitePanel({
   }
 
   const message = state.link
-    ? `Olá, ${nome}! Você foi cadastrado como prestador no De Forma Rápida. Abra o link para criar sua senha (vale por 1 dia): ${state.link}`
+    ? `Olá, ${nome}! Você foi cadastrado como prestador no De Forma Fácil. Abra o link para criar sua senha (vale por 1 dia): ${state.link}`
     : "";
 
   return (

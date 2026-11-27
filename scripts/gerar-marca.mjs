@@ -73,4 +73,16 @@ async function icon(size, file, radius) {
 await icon(512, "src/app/icon.png", 112);
 await icon(180, "src/app/apple-icon.png", 0); // o iOS arredonda sozinho
 await icon(192, "public/marca/icon-192.png", 40);
+// Símbolo do serviço Reforma Rápida (só a casa com "RR", sem o texto, que some no tema escuro).
+const REFORMA = "docs/marca/reforma-rapida-original.png";
+const reformaMark = await sharp(REFORMA)
+  .extract({ left: 0, top: 140, width: 420, height: 222 })
+  .png()
+  .toBuffer();
+await sharp(reformaMark)
+  .trim({ threshold: 1 })
+  .resize({ width: 192 })
+  .png({ compressionLevel: 9 })
+  .toFile("public/marca/segmentos/reforma.png");
+
 console.log("Marca gerada: public/marca/logo.png, logo-claro.png, src/app/icon.png, apple-icon.png");

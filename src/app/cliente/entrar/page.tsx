@@ -8,7 +8,7 @@ import { safeClientNext } from "@/server/auth/client-login";
 import { getSessionUser, homeFor } from "@/server/auth/session";
 import { ClientLoginForm } from "./client-login-form";
 
-export const metadata: Metadata = { title: "Entrar | De Forma Rápida" };
+export const metadata: Metadata = { title: "Entrar | De Forma Fácil" };
 
 const ERRORS: Record<string, string> = {
   link: "Este link não vale mais (já foi usado ou venceu). Peça um novo abaixo.",

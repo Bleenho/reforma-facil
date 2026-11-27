@@ -22,7 +22,7 @@ O app não roda migration ao subir. Migration em produção é sempre feita pelo
 
 ### Dokploy (aplicação reforma-facil)
 - Hoje a aplicação está com provider GitHub (o Dokploy compila o `Dockerfile` a cada push). Para usar o GHCR: trocar o provider para **Docker** com a imagem `ghcr.io/bleenho/reforma-facil:latest` e desligar o deploy automático por push do GitHub, para não compilar duas vezes. Enquanto não trocar, o build pelo `Dockerfile` continua funcionando (o estágio padrão é o app).
-- Porta 3000. Domínio `deformarapida.com.br` (Cloudflare em DNS-only, certificado Let's Encrypt).
+- Porta 3000. Domínio `reformarapidabrasil.com.br` (Cloudflare em DNS-only, certificado Let's Encrypt).
 - Variáveis de ambiente (nomes no `.env.example`; lista completa em `docs/PROGRESSO.md`): `DATABASE_URL` (Postgres compartilhado, **obrigatoriamente** terminando em `?schema=reforma_facil`; a imagem de migration recusa outra URL) e `APP_URL`, mais Better Auth, donos, Resend, Google, R2, `TRUSTED_IP_HEADER` e `JOBS_SECRET`.
 - Healthcheck: só aponte para `/api/health` depois que `DATABASE_URL` estiver configurada; sem banco ela responde 503.
 
@@ -45,5 +45,5 @@ A URL de produção nunca vai para a máquina local nem para o repositório.
 Agendar no Dokploy (Schedules), 1x por dia:
 
 ```bash
-curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" https://deformarapida.com.br/api/jobs/diarios
+curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" https://reformarapidabrasil.com.br/api/jobs/diarios
 ```

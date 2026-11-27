@@ -67,5 +67,7 @@ test("dono cadastra prestador, gera convite; prestador cria a senha e entra", as
 
   // Dono vê que o convite foi usado
   await page.reload();
-  await expect(page.getByText("O prestador já aceitou o convite")).toBeVisible();
+  // Só no conteúdo da página: durante a recarga o servidor de desenvolvimento pode
+  // manter por um instante uma cópia escondida da tela anterior.
+  await expect(page.getByRole("main").getByText("O prestador já aceitou o convite")).toBeVisible();
 });

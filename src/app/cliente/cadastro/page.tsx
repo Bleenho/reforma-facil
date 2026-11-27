@@ -8,7 +8,7 @@ import { requireRole } from "@/server/auth/session";
 import { getClientePerfil } from "@/server/clientes/clientes";
 import { saveProfileAction } from "./actions";
 
-export const metadata: Metadata = { title: "Seu cadastro | De Forma Rápida" };
+export const metadata: Metadata = { title: "Seu cadastro | De Forma Fácil" };
 
 export default async function ClienteCadastroPage({
   searchParams,

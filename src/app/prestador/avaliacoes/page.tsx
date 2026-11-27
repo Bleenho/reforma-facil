@@ -5,7 +5,7 @@ import { ResumoPrestador } from "@/components/avaliacao/resumo-prestador";
 import { requireRole } from "@/server/auth/session";
 import { prestadorIdOf } from "@/server/pedidos/acesso";
 
-export const metadata: Metadata = { title: "Minhas avaliações | De Forma Rápida" };
+export const metadata: Metadata = { title: "Minhas avaliações | De Forma Fácil" };
 
 export default async function PrestadorAvaliacoesPage({
   searchParams,

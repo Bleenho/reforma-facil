@@ -1,4 +1,4 @@
-# De Forma Rápida (reforma-facil)
+# De Forma Fácil (reforma-facil)
 
 Marketplace de serviços para imóveis: o cliente pede orçamento, um prestador do serviço e da cidade pega o pedido, os dois conversam, pode haver visita técnica, o prestador manda o orçamento, o cliente aceita, faz contraproposta ou recusa, o negócio fecha com data combinada, o serviço é concluído e o cliente avalia. O que construir está em [docs/SPEC.md](docs/SPEC.md); as escolhas feitas no caminho, em [docs/DECISOES.md](docs/DECISOES.md).
 
@@ -56,7 +56,7 @@ Os nomes estão em [.env.example](.env.example), sem valores reais. Em produçã
 
 ## Deploy
 
-Domínio: **https://deformarapida.com.br** (DNS em [docs/dns.md](docs/dns.md)).
+Domínio: **https://reformarapidabrasil.com.br** (DNS em [docs/dns.md](docs/dns.md)).
 
 
 O CI (`.github/workflows/ci.yml`) roda typecheck, lint, testes, build, e2e e o build das imagens Docker em todo PR. Depois do CI verde no `main`, `.github/workflows/deploy.yml` publica as imagens no GHCR e avisa o Dokploy. Migrations em produção: imagem `reforma-facil-migrate`, rodada pelo dono. Detalhes em [docs/deploy-dokploy.md](docs/deploy-dokploy.md).

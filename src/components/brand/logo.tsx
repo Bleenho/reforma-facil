@@ -32,7 +32,7 @@ export function LogoMark({ className, priority }: { className?: string; priority
 export function BrandName({ className }: { className?: string }) {
   return (
     <span className={cn("font-display font-extrabold tracking-tight whitespace-nowrap", className)}>
-      De Forma <span className="text-brand italic">Rápida</span>
+      De Forma <span className="text-brand italic">Fácil</span>
     </span>
   );
 }
@@ -66,7 +66,7 @@ export function Logo({
     </span>
   );
   return href ? (
-    <Link href={href} aria-label="De Forma Rápida, início" className="rounded-md">
+    <Link href={href} aria-label="De Forma Fácil, início" className="rounded-md">
       {content}
     </Link>
   ) : (

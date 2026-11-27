@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { requireRole } from "@/server/auth/session";
 import { painelDonos, parsePeriodo } from "@/server/donos/painel";
 
-export const metadata: Metadata = { title: "Início | Donos | De Forma Rápida" };
+export const metadata: Metadata = { title: "Início | Donos | De Forma Fácil" };
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const inputClass =

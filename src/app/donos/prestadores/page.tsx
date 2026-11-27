@@ -9,7 +9,7 @@ import { formatPhone } from "@/lib/br";
 import { requireRole } from "@/server/auth/session";
 import { listPrestadores } from "@/server/prestadores/prestadores";
 
-export const metadata: Metadata = { title: "Prestadores | Donos | De Forma Rápida" };
+export const metadata: Metadata = { title: "Prestadores | Donos | De Forma Fácil" };
 
 export default async function PrestadoresPage() {
   await requireRole("dono");

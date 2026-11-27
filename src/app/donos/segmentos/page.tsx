@@ -18,7 +18,7 @@ import {
   updateSubsegmentoAction,
 } from "./actions";
 
-export const metadata: Metadata = { title: "Segmentos | Donos | De Forma Rápida" };
+export const metadata: Metadata = { title: "Segmentos | Donos | De Forma Fácil" };
 
 function MoveButtons({
   id,

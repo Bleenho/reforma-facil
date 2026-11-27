@@ -244,7 +244,7 @@ export async function cancelarPedidoPelaEquipe(
     return moved;
   });
   if (!done) return fail("Este pedido não pode mais ser cancelado.");
-  const texto_aviso = `A equipe De Forma Rápida cancelou o pedido #${pedidoId} (${before.subsegmento.nome}). Motivo: ${texto.slice(0, 150)}`;
+  const texto_aviso = `A equipe De Forma Fácil cancelou o pedido #${pedidoId} (${before.subsegmento.nome}). Motivo: ${texto.slice(0, 150)}`;
   await notify([
     {
       destinatarioId: before.clienteId,

@@ -4,7 +4,7 @@ import { AuthCard } from "@/components/auth-card";
 import { Button } from "@/components/ui/button";
 import { getSessionUser, homeFor } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Acesso negado | De Forma Rápida" };
+export const metadata: Metadata = { title: "Acesso negado | De Forma Fácil" };
 
 export default async function AcessoNegadoPage() {
   const user = await getSessionUser();

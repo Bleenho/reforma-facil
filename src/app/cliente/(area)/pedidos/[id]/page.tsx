@@ -18,7 +18,7 @@ import { detalheParaCliente } from "@/server/pedidos/consultas";
 import { listHistorico } from "@/server/pedidos/fluxo";
 import { CANCELAVEL_PELO_CLIENTE } from "@/server/pedidos/status";
 
-export const metadata: Metadata = { title: "Meu pedido | De Forma Rápida" };
+export const metadata: Metadata = { title: "Meu pedido | De Forma Fácil" };
 
 export default async function ClientePedidoPage({
   params,
@@ -78,7 +78,7 @@ export default async function ClientePedidoPage({
               <a
                 href={whatsappUrl(
                   pedido.prestador.telefone,
-                  `Olá! Sobre o meu pedido ${pedido.id} no De Forma Rápida.`,
+                  `Olá! Sobre o meu pedido ${pedido.id} no De Forma Fácil.`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

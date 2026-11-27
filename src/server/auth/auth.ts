@@ -68,7 +68,7 @@ function createAuth() {
   const env = getServerEnv();
   const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   return betterAuth({
-    appName: "De Forma Rápida",
+    appName: "De Forma Fácil",
     baseURL: env.BETTER_AUTH_URL ?? env.APP_URL,
     secret: env.BETTER_AUTH_SECRET ?? "segredo-so-para-desenvolvimento-e-testes-0000",
     database: prismaAdapter(getPrisma(), { provider: "postgresql" }),
