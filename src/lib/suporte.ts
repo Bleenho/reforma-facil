@@ -1,6 +1,6 @@
 import { getServerEnv } from "@/lib/env";
 
-export const SUPORTE_MENSAGEM = "Olá! Preciso de ajuda com o Reforma Rápida Brasil.";
+export const SUPORTE_MENSAGEM = "Olá! Preciso de ajuda com o De Forma Rápida.";
 
 /** Link do WhatsApp do suporte, ou null quando SUPORTE_WHATSAPP não está configurada. */
 export function suporteWhatsappUrl(): string | null {

@@ -12,7 +12,7 @@ import { requireCliente } from "@/server/clientes/clientes";
 import { listCidadesAtendidas } from "@/server/prestadores/prestadores";
 import { OrcamentoForm } from "./orcamento-form";
 
-export const metadata: Metadata = { title: "Pedir orçamento | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Pedir orçamento | De Forma Rápida" };
 
 export default async function OrcamentoPage({
   searchParams,

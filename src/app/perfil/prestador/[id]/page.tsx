@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getPrisma } from "@/lib/db/prisma";
 import { getSessionUser, homeFor } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Perfil do prestador | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Perfil do prestador | De Forma Rápida" };
 
 /** Perfil do prestador para quem está logado: nome, nota média e comentários visíveis. */
 export default async function PerfilPrestadorPage({

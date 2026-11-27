@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { requireCliente } from "@/server/clientes/clientes";
 import { listPedidosDoCliente } from "@/server/pedidos/pedidos";
 
-export const metadata: Metadata = { title: "Meus pedidos | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Meus pedidos | De Forma Rápida" };
 
 export default async function ClientePedidosPage() {
   const cliente = await requireCliente();

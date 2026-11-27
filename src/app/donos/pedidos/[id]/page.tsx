@@ -13,7 +13,7 @@ import { detalheParaDonos } from "@/server/donos/pedidos";
 import { listHistorico } from "@/server/pedidos/fluxo";
 import { PedidoExtrasDonos } from "./extras";
 
-export const metadata: Metadata = { title: "Pedido | Donos | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Pedido | Donos | De Forma Rápida" };
 
 export default async function DonoPedidoPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireRole("dono");

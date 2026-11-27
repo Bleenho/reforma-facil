@@ -31,8 +31,8 @@ export function LogoMark({ className, priority }: { className?: string; priority
 /** Nome da marca com "Rápida" em ciano, como na identidade visual. */
 export function BrandName({ className }: { className?: string }) {
   return (
-    <span className={cn("font-display font-extrabold tracking-tight", className)}>
-      Reforma <span className="text-brand italic">Rápida</span> Brasil
+    <span className={cn("font-display font-extrabold tracking-tight whitespace-nowrap", className)}>
+      De Forma <span className="text-brand italic">Rápida</span>
     </span>
   );
 }
@@ -66,7 +66,7 @@ export function Logo({
     </span>
   );
   return href ? (
-    <Link href={href} aria-label="Reforma Rápida Brasil, início" className="rounded-md">
+    <Link href={href} aria-label="De Forma Rápida, início" className="rounded-md">
       {content}
     </Link>
   ) : (

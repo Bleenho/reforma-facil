@@ -7,7 +7,7 @@ import { listActiveCatalog } from "@/server/catalog/catalog";
 import { createPrestadorAction } from "../actions";
 import { PrestadorFields } from "../prestador-fields";
 
-export const metadata: Metadata = { title: "Novo prestador | Donos | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Novo prestador | Donos | De Forma Rápida" };
 
 export default async function NovoPrestadorPage() {
   await requireRole("dono");

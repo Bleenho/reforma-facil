@@ -8,7 +8,7 @@ import { FilaCard } from "@/components/fila-card";
 import { requireRole } from "@/server/auth/session";
 import { meusPedidosDoPrestador } from "@/server/pedidos/consultas";
 
-export const metadata: Metadata = { title: "Meus pedidos | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Meus pedidos | De Forma Rápida" };
 
 export default async function MeusPedidosPage() {
   const user = await requireRole("prestador");

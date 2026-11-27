@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AccountPage } from "@/components/account-page";
 import { requireRole } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Minha conta | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Minha conta | De Forma Rápida" };
 
 export default async function PrestadorContaPage() {
   const user = await requireRole("prestador");

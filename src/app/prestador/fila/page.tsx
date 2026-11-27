@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { requireRole } from "@/server/auth/session";
 import { filaDoPrestador } from "@/server/pedidos/consultas";
 
-export const metadata: Metadata = { title: "Pedidos abertos | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Pedidos abertos | De Forma Rápida" };
 
 export default async function FilaPage({
   searchParams,

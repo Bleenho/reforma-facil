@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AccountPage } from "@/components/account-page";
 import { requireRole } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Minha conta | Donos | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Minha conta | Donos | De Forma Rápida" };
 
 export default async function DonoContaPage() {
   const user = await requireRole("dono");

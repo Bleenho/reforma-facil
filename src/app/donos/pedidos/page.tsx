@@ -10,7 +10,7 @@ import { requireRole } from "@/server/auth/session";
 import { filtrosOptions, listPedidosDonos, parseFiltros } from "@/server/donos/pedidos";
 import { STATUS_LABEL } from "@/server/pedidos/labels";
 
-export const metadata: Metadata = { title: "Pedidos | Donos | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Pedidos | Donos | De Forma Rápida" };
 
 const selectClass =
   "h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";

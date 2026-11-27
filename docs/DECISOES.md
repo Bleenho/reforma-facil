@@ -140,3 +140,8 @@ Pontos que a spec deixa em aberto ou que precisaram de escolha. O dono revisa no
 - **Navegação:** no celular, topo com logo, sino de avisos e botão "Menu"; barra inferior com 4 atalhos por perfil, tirados do mesmo `MENU_BY_ROLE` do menu (só a lista de quais entram; nada de configuração repetida, como pede o aceite 2.1.3). Cliente: Novo pedido, Meus pedidos, Suporte, Conta. **Suporte** abre o WhatsApp da empresa (`SUPORTE_WHATSAPP`); sem a variável, o item não aparece. "Favoritos" do mockup não entrou (seria funcionalidade nova). No computador, menu fixo na lateral.
 - **Página inicial:** landing com chamada, cards de serviço no estilo do mockup, "Como funciona" em 3 passos, faixa de confiança e rodapé.
 - **Regras de negócio:** nenhuma mudou. Só foi acrescentado o slug do segmento em algumas consultas (para o ícone). Os botões novos de WhatsApp/Ligar usam o mesmo telefone que já aparecia na tela (o contato do cliente continua só depois que o prestador pega o pedido).
+
+## Marca e domínio: De Forma Rápida (atualização)
+- **Marca: "De Forma Rápida"** (substitui "Reforma Rápida Brasil", como no mockup do dono), slogan "A solução está a um clique". Reforma passa a ser um dos serviços de dentro do app ("Reforma Rápida"), ao lado de Limpeza, Frete e Guincho.
+- **Domínio de produção: `deformarapida.com.br`** (substitui `reformarapidabrasil.com.br`). O `www.` continua redirecionando (308) para o domínio principal. DNS em `docs/dns.md`; remetente dos e-mails `nao-responda@deformarapida.com.br`.
+- O repositório continua `reforma-facil` e o schema do banco continua `reforma_facil` (nome interno, não aparece para ninguém).

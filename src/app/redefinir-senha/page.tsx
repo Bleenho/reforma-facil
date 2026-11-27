@@ -5,7 +5,7 @@ import { FormMessage } from "@/components/form-message";
 import { findValidResetToken, INVALID_LINK_ERROR } from "@/server/auth/password-reset";
 import { ResetForm } from "./reset-form";
 
-export const metadata: Metadata = { title: "Criar nova senha | Reforma Rápida Brasil" };
+export const metadata: Metadata = { title: "Criar nova senha | De Forma Rápida" };
 
 export default async function RedefinirSenhaPage({
   searchParams,
