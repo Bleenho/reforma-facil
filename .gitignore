@@ -18,3 +18,12 @@ CLAUDE.local.md
 Thumbs.db
 
 npm-debug.log*
+
+# Prisma Client gerado (npm install roda prisma generate)
+src/generated/
+
+# Caixa de e-mails de desenvolvimento
+.dev-emails*/
+
+# Fotos em desenvolvimento (sem R2)
+.dev-uploads*/

@@ -1,0 +1,668 @@
+// Banco Postgres compartilhado com outros projetos do dono.
+// Tudo deste app fica no schema reforma_facil: todo model e enum leva @@schema("reforma_facil").
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  // CommonJS: o Playwright carrega os helpers dos e2e como CommonJS.
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["reforma_facil"]
+}
+
+// ---------------------------------------------------------------------------
+// Usuários e login (Better Auth). Nomes dos campos seguem o Better Auth;
+// as colunas no banco ficam em snake_case.
+// ---------------------------------------------------------------------------
+
+enum Papel {
+  dono
+  prestador
+  cliente
+
+  @@schema("reforma_facil")
+}
+
+model User {
+  id                 String    @id
+  name               String
+  email              String    @unique
+  emailVerified      Boolean   @default(false) @map("email_verified")
+  image              String?
+  role               Papel     @default(cliente)
+  /// Troca de senha obrigatória no próximo acesso (donos criados pelo seed).
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  failedLoginCount   Int       @default(0) @map("failed_login_count")
+  lockedUntil        DateTime? @map("bloqueado_ate")
+  /// Desativar em vez de excluir. Usuário inativo não entra.
+  active             Boolean   @default(true)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  sessions            Session[]
+  accounts            Account[]
+  passwordResetTokens PasswordResetToken[]
+  prestador           Prestador?
+  clientePerfil       ClientePerfil?
+  historicos          PedidoHistorico[]
+  visitasPropostas    VisitaTecnica[]
+  avaliacoesFeitas    Avaliacao[]          @relation("AvaliacaoCliente")
+  respostasAvaliacao  RespostaAvaliacao[]
+  moderacoes          ModeracaoAvaliacao[]
+  rodadasNegociacao   RodadaNegociacao[]
+  mensagens           Mensagem[]
+  avisos              Aviso[]
+  pedidos             PedidoOrcamento[]    @relation("PedidoCliente")
+  convitesCriados     ConvitePrestador[]   @relation("ConviteCriadoPor")
+
+  @@map("usuario")
+  @@schema("reforma_facil")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("sessao")
+  @@schema("reforma_facil")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  /// Hash argon2 da senha (só contas "credential").
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("conta")
+  @@schema("reforma_facil")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("verificacao")
+  @@schema("reforma_facil")
+}
+
+/// Token de "esqueci a senha". Só o hash fica no banco; uso único.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("token_redefinicao_senha")
+  @@schema("reforma_facil")
+}
+
+/// Contador de limite de tentativas (por e-mail, por IP). Janela fixa.
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime @map("window_start")
+
+  @@map("limite_tentativas")
+  @@schema("reforma_facil")
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo: segmentos, subsegmentos e perguntas personalizadas.
+// Sem exclusão definitiva: desativar/reativar.
+// ---------------------------------------------------------------------------
+
+model Segmento {
+  id        Int      @id @default(autoincrement())
+  nome      String   @unique
+  slug      String   @unique
+  descricao String?
+  ativo     Boolean  @default(true)
+  ordem     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  subsegmentos Subsegmento[]
+
+  @@map("segmento")
+  @@schema("reforma_facil")
+}
+
+model Subsegmento {
+  id         Int      @id @default(autoincrement())
+  segmentoId Int      @map("segmento_id")
+  segmento   Segmento @relation(fields: [segmentoId], references: [id], onDelete: Restrict)
+  nome       String
+  slug       String
+  /// Descrição e palavras-chave (ex.: "pedreiro, muro, construção").
+  descricao  String?
+  ativo      Boolean  @default(true)
+  ordem      Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  perguntas        Pergunta[]
+  prestadores      PrestadorSubsegmento[]
+  pedidoOrcamentos PedidoOrcamento[]
+
+  @@unique([segmentoId, nome])
+  @@unique([segmentoId, slug])
+  @@map("subsegmento")
+  @@schema("reforma_facil")
+}
+
+enum TipoResposta {
+  texto_curto
+  texto_longo
+  numero
+  sim_nao
+  opcoes
+
+  @@schema("reforma_facil")
+}
+
+/// Pergunta que o cliente responde no pedido de orçamento daquele subsegmento.
+model Pergunta {
+  id            Int          @id @default(autoincrement())
+  subsegmentoId Int          @map("subsegmento_id")
+  subsegmento   Subsegmento  @relation(fields: [subsegmentoId], references: [id], onDelete: Restrict)
+  texto         String
+  tipo          TipoResposta @default(texto_curto)
+  obrigatoria   Boolean      @default(false)
+  /// Só para o tipo "opcoes".
+  opcoes        String[]     @default([])
+  ordem         Int          @default(0)
+  ativa         Boolean      @default(true)
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  respostas PedidoResposta[]
+
+  @@index([subsegmentoId, ativa, ordem])
+  @@map("pergunta")
+  @@schema("reforma_facil")
+}
+
+// ---------------------------------------------------------------------------
+// Prestadores, cidades atendidas e convites.
+// O prestador é um usuário com papel "prestador"; nome, e-mail e "ativo" ficam
+// no usuário. Sem exclusão definitiva: desativar/reativar.
+// ---------------------------------------------------------------------------
+
+model Prestador {
+  id        Int      @id @default(autoincrement())
+  userId    String   @unique @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// Só dígitos, com DDI 55 (ex.: 5511987654321).
+  telefone  String
+  /// CPF ou CNPJ, só dígitos.
+  documento String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  subsegmentos PrestadorSubsegmento[]
+  cidades      PrestadorCidade[]
+  convites     ConvitePrestador[]
+  pedidos      PedidoOrcamento[]
+  visitas      VisitaTecnica[]
+  orcamentos   Orcamento[]
+  negocios     Negocio[]
+  avaliacoes   Avaliacao[]
+
+  @@map("prestador")
+  @@schema("reforma_facil")
+}
+
+model PrestadorSubsegmento {
+  prestadorId   Int         @map("prestador_id")
+  prestador     Prestador   @relation(fields: [prestadorId], references: [id], onDelete: Cascade)
+  subsegmentoId Int         @map("subsegmento_id")
+  subsegmento   Subsegmento @relation(fields: [subsegmentoId], references: [id], onDelete: Restrict)
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@id([prestadorId, subsegmentoId])
+  @@index([subsegmentoId])
+  @@map("prestador_subsegmento")
+  @@schema("reforma_facil")
+}
+
+/// Cidades atendidas. Criadas quando um dono cadastra a cidade de um prestador.
+model Cidade {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  uf        String   @db.Char(2)
+  /// "sao-paulo-sp": chave para o cliente escolher a cidade.
+  slug      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  prestadores PrestadorCidade[]
+  pedidos     PedidoOrcamento[]
+
+  @@unique([nome, uf])
+  @@map("cidade")
+  @@schema("reforma_facil")
+}
+
+model PrestadorCidade {
+  prestadorId Int       @map("prestador_id")
+  prestador   Prestador @relation(fields: [prestadorId], references: [id], onDelete: Cascade)
+  cidadeId    Int       @map("cidade_id")
+  cidade      Cidade    @relation(fields: [cidadeId], references: [id], onDelete: Restrict)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@id([prestadorId, cidadeId])
+  @@index([cidadeId])
+  @@map("prestador_cidade")
+  @@schema("reforma_facil")
+}
+
+/// Convite por link: só o hash do token; vale 1 dia; uso único.
+model ConvitePrestador {
+  id          Int       @id @default(autoincrement())
+  prestadorId Int       @map("prestador_id")
+  prestador   Prestador @relation(fields: [prestadorId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime  @map("expires_at")
+  usedAt      DateTime? @map("used_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String    @map("created_by_id")
+  createdBy   User      @relation("ConviteCriadoPor", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([prestadorId])
+  @@map("convite_prestador")
+  @@schema("reforma_facil")
+}
+
+// ---------------------------------------------------------------------------
+// Cliente final e pedido de orçamento.
+// ---------------------------------------------------------------------------
+
+/// Perfil do cliente (criado no primeiro acesso, com nome e telefone).
+model ClientePerfil {
+  id        Int      @id @default(autoincrement())
+  userId    String   @unique @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  nome      String
+  /// Só dígitos, com DDI 55.
+  telefone  String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("cliente_perfil")
+  @@schema("reforma_facil")
+}
+
+enum StatusPedido {
+  aberto
+  pego
+  visita_marcada
+  orcado
+  em_negociacao
+  fechado
+  concluido
+  cancelado
+
+  @@schema("reforma_facil")
+}
+
+enum PrazoDesejado {
+  urgente
+  uma_semana
+  um_mes
+  sem_pressa
+
+  @@schema("reforma_facil")
+}
+
+model PedidoOrcamento {
+  id            Int           @id @default(autoincrement())
+  clienteId     String        @map("cliente_id")
+  cliente       User          @relation("PedidoCliente", fields: [clienteId], references: [id], onDelete: Restrict)
+  subsegmentoId Int           @map("subsegmento_id")
+  subsegmento   Subsegmento   @relation(fields: [subsegmentoId], references: [id], onDelete: Restrict)
+  cidadeId      Int           @map("cidade_id")
+  cidade        Cidade        @relation(fields: [cidadeId], references: [id], onDelete: Restrict)
+  bairro        String
+  descricao     String
+  prazo         PrazoDesejado
+  status        StatusPedido  @default(aberto)
+  /// Prestador que pegou o pedido (só um por pedido).
+  prestadorId   Int?          @map("prestador_id")
+  prestador     Prestador?    @relation(fields: [prestadorId], references: [id], onDelete: Restrict)
+  pegoEm        DateTime?     @map("pego_em")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  respostas  PedidoResposta[]
+  fotos      PedidoFoto[]
+  historico  PedidoHistorico[]
+  mensagens  Mensagem[]
+  avisos     Aviso[]
+  visitas    VisitaTecnica[]
+  orcamentos Orcamento[]
+  negocio    Negocio?
+
+  @@index([subsegmentoId, cidadeId, status, createdAt])
+  @@index([clienteId, createdAt])
+  @@index([prestadorId, status])
+  @@map("pedido_orcamento")
+  @@schema("reforma_facil")
+}
+
+model PedidoResposta {
+  id         Int             @id @default(autoincrement())
+  pedidoId   Int             @map("pedido_id")
+  pedido     PedidoOrcamento @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  perguntaId Int             @map("pergunta_id")
+  pergunta   Pergunta        @relation(fields: [perguntaId], references: [id], onDelete: Restrict)
+  valor      String
+
+  @@unique([pedidoId, perguntaId])
+  @@map("pedido_orcamento_resposta")
+  @@schema("reforma_facil")
+}
+
+enum EtapaFoto {
+  pedido
+  conclusao
+
+  @@schema("reforma_facil")
+}
+
+/// Foto do pedido (do cliente) ou da conclusão (do prestador): só a chave no armazenamento privado (R2), nunca URL pública.
+model PedidoFoto {
+  id          Int             @id @default(autoincrement())
+  pedidoId    Int             @map("pedido_id")
+  pedido      PedidoOrcamento @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  chave       String          @unique
+  etapa       EtapaFoto       @default(pedido)
+  contentType String          @map("content_type")
+  tamanho     Int
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  @@index([pedidoId])
+  @@map("pedido_orcamento_foto")
+  @@schema("reforma_facil")
+}
+
+// ---------------------------------------------------------------------------
+// Andamento do pedido: histórico de status, chat e avisos.
+// ---------------------------------------------------------------------------
+
+/// Cada mudança de status, com data e autor.
+model PedidoHistorico {
+  id         Int             @id @default(autoincrement())
+  pedidoId   Int             @map("pedido_id")
+  pedido     PedidoOrcamento @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  de         StatusPedido?
+  para       StatusPedido
+  autorId    String          @map("autor_id")
+  autor      User            @relation(fields: [autorId], references: [id], onDelete: Restrict)
+  observacao String?
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  @@index([pedidoId, createdAt])
+  @@map("pedido_historico")
+  @@schema("reforma_facil")
+}
+
+/// Mensagem do chat do pedido (cliente, prestador que pegou e donos).
+model Mensagem {
+  id        Int             @id @default(autoincrement())
+  pedidoId  Int             @map("pedido_id")
+  pedido    PedidoOrcamento @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  autorId   String          @map("autor_id")
+  autor     User            @relation(fields: [autorId], references: [id], onDelete: Restrict)
+  texto     String
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  @@index([pedidoId, createdAt])
+  @@map("mensagem")
+  @@schema("reforma_facil")
+}
+
+/// Aviso dentro do app (e por e-mail). Uma tabela para todos os tipos.
+model Aviso {
+  id             Int              @id @default(autoincrement())
+  destinatarioId String           @map("destinatario_id")
+  destinatario   User             @relation(fields: [destinatarioId], references: [id], onDelete: Cascade)
+  /// pedido_novo, mensagem, visita, orcamento_recebido, pedido_pego, pedido_solto, pedido_cancelado...
+  tipo           String
+  pedidoId       Int?             @map("pedido_id")
+  pedido         PedidoOrcamento? @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  texto          String
+  link           String
+  /// Evita aviso repetido do mesmo evento (ex.: "pedido_novo:12:<usuario>").
+  chave          String?          @unique
+  lidaEm         DateTime?        @map("lida_em")
+  emailEnviadoEm DateTime?        @map("email_enviado_em")
+  emailErro      String?          @map("email_erro")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  @@index([destinatarioId, lidaEm, createdAt])
+  @@map("aviso")
+  @@schema("reforma_facil")
+}
+
+// ---------------------------------------------------------------------------
+// Orçamento (objetivo 8) e fechamento (objetivo 9).
+// Valores em centavos (inteiro). Datas de serviço guardadas ao meio-dia de Brasília.
+// ---------------------------------------------------------------------------
+
+enum SituacaoVisita {
+  proposta
+  confirmada
+  cancelada
+  substituida
+
+  @@schema("reforma_facil")
+}
+
+/// Visita técnica (opcional). Uma proposta ou confirmada por vez.
+model VisitaTecnica {
+  id            Int             @id @default(autoincrement())
+  pedidoId      Int             @map("pedido_id")
+  pedido        PedidoOrcamento @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  prestadorId   Int             @map("prestador_id")
+  prestador     Prestador       @relation(fields: [prestadorId], references: [id], onDelete: Restrict)
+  dataHora      DateTime        @map("data_hora")
+  propostaPorId String          @map("proposta_por_id")
+  propostaPor   User            @relation(fields: [propostaPorId], references: [id], onDelete: Restrict)
+  situacao      SituacaoVisita  @default(proposta)
+  respondidaEm  DateTime?       @map("respondida_em")
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  @@index([pedidoId, situacao])
+  @@map("visita_tecnica")
+  @@schema("reforma_facil")
+}
+
+enum SituacaoOrcamento {
+  enviado
+  em_negociacao
+  aceito
+  recusado
+  expirado
+  substituido
+
+  @@schema("reforma_facil")
+}
+
+/// Orçamento do prestador: valor, datas possíveis, observação e validade.
+model Orcamento {
+  id            Int               @id @default(autoincrement())
+  pedidoId      Int               @map("pedido_id")
+  pedido        PedidoOrcamento   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  prestadorId   Int               @map("prestador_id")
+  prestador     Prestador         @relation(fields: [prestadorId], references: [id], onDelete: Restrict)
+  valorCentavos Int               @map("valor_centavos")
+  datas         DateTime[]
+  observacao    String?
+  validoAte     DateTime          @map("valido_ate")
+  situacao      SituacaoOrcamento @default(enviado)
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  rodadas RodadaNegociacao[]
+  negocio Negocio?
+
+  @@index([pedidoId, situacao])
+  @@map("orcamento")
+  @@schema("reforma_facil")
+}
+
+enum SituacaoRodada {
+  pendente
+  aceita
+  recusada
+
+  @@schema("reforma_facil")
+}
+
+/// Contraproposta do cliente (outras datas e/ou outro valor) e a resposta do prestador.
+model RodadaNegociacao {
+  id            Int            @id @default(autoincrement())
+  orcamentoId   Int            @map("orcamento_id")
+  orcamento     Orcamento      @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  autorId       String         @map("autor_id")
+  autor         User           @relation(fields: [autorId], references: [id], onDelete: Restrict)
+  valorCentavos Int?           @map("valor_centavos")
+  datas         DateTime[]
+  mensagem      String?
+  situacao      SituacaoRodada @default(pendente)
+  respondidaEm  DateTime?      @map("respondida_em")
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  @@index([orcamentoId, situacao])
+  @@map("rodada_negociacao")
+  @@schema("reforma_facil")
+}
+
+enum SituacaoNegocio {
+  agendado
+  cancelado
+  concluido
+
+  @@schema("reforma_facil")
+}
+
+/// Negócio fechado: valor e data combinados. Um por pedido.
+model Negocio {
+  id                      Int             @id @default(autoincrement())
+  pedidoId                Int             @unique @map("pedido_id")
+  pedido                  PedidoOrcamento @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  orcamentoId             Int             @unique @map("orcamento_id")
+  orcamento               Orcamento       @relation(fields: [orcamentoId], references: [id], onDelete: Restrict)
+  prestadorId             Int             @map("prestador_id")
+  prestador               Prestador       @relation(fields: [prestadorId], references: [id], onDelete: Restrict)
+  valorCentavos           Int             @map("valor_centavos")
+  dataServico             DateTime        @map("data_servico")
+  situacao                SituacaoNegocio @default(agendado)
+  feitoPeloPrestadorEm    DateTime?       @map("feito_pelo_prestador_em")
+  confirmadoPeloClienteEm DateTime?       @map("confirmado_pelo_cliente_em")
+  createdAt               DateTime        @default(now()) @map("created_at")
+  updatedAt               DateTime        @updatedAt @map("updated_at")
+
+  avaliacao Avaliacao?
+
+  @@index([situacao, createdAt])
+  @@index([prestadorId])
+  @@map("negocio")
+  @@schema("reforma_facil")
+}
+
+// ---------------------------------------------------------------------------
+// Comentários e avaliações (objetivo 10). Uma tabela só de avaliações.
+// ---------------------------------------------------------------------------
+
+/// Avaliação do cliente sobre o serviço concluído: nota 1 a 5 (CHECK no banco) e comentário.
+model Avaliacao {
+  id          Int       @id @default(autoincrement())
+  negocioId   Int       @unique @map("negocio_id")
+  negocio     Negocio   @relation(fields: [negocioId], references: [id], onDelete: Restrict)
+  prestadorId Int       @map("prestador_id")
+  prestador   Prestador @relation(fields: [prestadorId], references: [id], onDelete: Restrict)
+  clienteId   String    @map("cliente_id")
+  cliente     User      @relation("AvaliacaoCliente", fields: [clienteId], references: [id], onDelete: Restrict)
+  nota        Int
+  comentario  String?
+  /// Visível por padrão; os donos podem ocultar (moderação).
+  visivel     Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  resposta   RespostaAvaliacao?
+  moderacoes ModeracaoAvaliacao[]
+
+  @@index([prestadorId, visivel, createdAt])
+  @@map("avaliacao")
+  @@schema("reforma_facil")
+}
+
+/// Resposta do prestador: uma por avaliação (restrição única no banco).
+model RespostaAvaliacao {
+  id          Int       @id @default(autoincrement())
+  avaliacaoId Int       @unique @map("avaliacao_id")
+  avaliacao   Avaliacao @relation(fields: [avaliacaoId], references: [id], onDelete: Cascade)
+  autorId     String    @map("autor_id")
+  autor       User      @relation(fields: [autorId], references: [id], onDelete: Restrict)
+  texto       String
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("resposta_avaliacao")
+  @@schema("reforma_facil")
+}
+
+enum AcaoModeracao {
+  ocultar
+  reexibir
+
+  @@schema("reforma_facil")
+}
+
+/// Registro da moderação: quem, o quê, por quê e quando.
+model ModeracaoAvaliacao {
+  id          Int           @id @default(autoincrement())
+  avaliacaoId Int           @map("avaliacao_id")
+  avaliacao   Avaliacao     @relation(fields: [avaliacaoId], references: [id], onDelete: Cascade)
+  donoId      String        @map("dono_id")
+  dono        User          @relation(fields: [donoId], references: [id], onDelete: Restrict)
+  acao        AcaoModeracao
+  motivo      String
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  @@index([avaliacaoId, createdAt])
+  @@map("moderacao_avaliacao")
+  @@schema("reforma_facil")
+}

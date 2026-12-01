@@ -1,0 +1,141 @@
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { magicLink } from "better-auth/plugins/magic-link";
+import { getPrisma } from "@/lib/db/prisma";
+import { getServerEnv } from "@/lib/env";
+import { sendClientMagicLink } from "./client-login";
+import { hashPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, verifyPassword } from "./password";
+import { isPasswordRole } from "./roles";
+
+/**
+ * Rotas HTTP do Better Auth que ficam desligadas. Login por senha, troca e
+ * redefinição de senha passam só pelas server actions do app, que aplicam
+ * o limite de tentativas, o papel e a política de senha.
+ */
+export const DISABLED_AUTH_PATHS = [
+  "/sign-up/email",
+  "/sign-in/email",
+  "/sign-in/username",
+  "/change-password",
+  "/set-password",
+  "/request-password-reset",
+  "/forget-password",
+  "/reset-password",
+  "/change-email",
+  "/update-user",
+  "/delete-user",
+  "/link-social",
+  "/unlink-account",
+  "/verify-password",
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+  "/update-session",
+  "/list-accounts",
+  "/account-info",
+  "/get-access-token",
+  "/refresh-token",
+  "/send-verification-email",
+  "/verify-email",
+  "/delete-user/callback",
+  // Link mágico: o pedido do link passa só pela action do app (limite e resposta neutra).
+  // A verificação (/magic-link/verify) fica ligada: é o link que o cliente clica.
+  "/sign-in/magic-link",
+];
+
+/** Login com Google só existe se as credenciais estiverem configuradas. */
+const GOOGLE_PATHS = ["/sign-in/social", "/callback/google"];
+
+/**
+ * Quem pode ganhar sessão por qual caminho. Senha: só donos e prestadores.
+ * Google e link mágico (e qualquer outro caminho): só clientes. Usuário
+ * inativo: nunca. Defesa extra: mesmo que um link ou conta Google chegue a um
+ * dono ou prestador, a sessão não é criada.
+ */
+export async function canCreateSession(userId: string, path: string | undefined): Promise<boolean> {
+  const user = await getPrisma().user.findUnique({
+    where: { id: userId },
+    select: { role: true, active: true },
+  });
+  if (!user || !user.active) return false;
+  if (path === "/sign-in/email") return isPasswordRole(user.role);
+  return user.role === "cliente";
+}
+
+function createAuth() {
+  const env = getServerEnv();
+  const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+  return betterAuth({
+    appName: "De Forma Fácil",
+    baseURL: env.BETTER_AUTH_URL ?? env.APP_URL,
+    secret: env.BETTER_AUTH_SECRET ?? "segredo-so-para-desenvolvimento-e-testes-0000",
+    database: prismaAdapter(getPrisma(), { provider: "postgresql" }),
+    disabledPaths: googleEnabled ? DISABLED_AUTH_PATHS : [...DISABLED_AUTH_PATHS, ...GOOGLE_PATHS],
+    socialProviders: googleEnabled
+      ? {
+          google: {
+            clientId: env.GOOGLE_CLIENT_ID!,
+            clientSecret: env.GOOGLE_CLIENT_SECRET!,
+            prompt: "select_account",
+          },
+        }
+      : undefined,
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session, ctx) => {
+            if (!(await canCreateSession(session.userId, ctx?.path))) return false;
+          },
+        },
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
+      password: { hash: hashPassword, verify: verifyPassword },
+    },
+    user: {
+      additionalFields: {
+        // input: false — nunca vem do navegador.
+        role: { type: "string", input: false, defaultValue: "cliente" },
+        mustChangePassword: { type: "boolean", input: false, defaultValue: false },
+        active: { type: "boolean", input: false, defaultValue: true },
+      },
+    },
+    account: {
+      // Uma conta Google nunca se liga a um dono ou prestador com o mesmo e-mail.
+      accountLinking: { enabled: false },
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 7, // 7 dias
+      updateAge: 60 * 60 * 24, // renova uma vez por dia de uso
+    },
+    advanced: {
+      useSecureCookies: env.NODE_ENV === "production",
+      defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
+      database: { generateId: () => crypto.randomUUID() },
+    },
+    plugins: [
+      magicLink({
+        expiresIn: env.MAGIC_LINK_MINUTES * 60,
+        storeToken: "hashed",
+        sendMagicLink: ({ email, url }) => sendClientMagicLink(email, url),
+      }),
+      // nextCookies precisa ser o último.
+      nextCookies(),
+    ],
+  });
+}
+
+type Auth = ReturnType<typeof createAuth>;
+const globalForAuth = globalThis as unknown as { auth?: Auth };
+
+/** Instância do Better Auth, criada na primeira chamada (o build não tem banco). */
+export function getAuth(): Auth {
+  globalForAuth.auth ??= createAuth();
+  return globalForAuth.auth;
+}

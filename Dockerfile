@@ -1,6 +1,11 @@
+# Imagem do app (Next.js standalone, porta 3000).
+# O último estágio (runner) é o padrão: é o que o Dokploy publica.
+
 FROM node:22-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+# O postinstall roda "prisma generate", que precisa do schema.
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
 RUN npm ci
 
 FROM node:22-alpine AS builder
@@ -8,7 +13,21 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+RUN npx prisma generate && npm run build
+
+# Imagem só para migrations e seed em produção (feito pelo dono, nunca no start do app):
+#   docker run --rm -e DATABASE_URL=... reforma-facil-migrate                    (migrations)
+#   docker run --rm -e DATABASE_URL=... -e OWNER_EMAIL_1=... reforma-facil-migrate npx prisma db seed
+FROM node:22-alpine AS migrate
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json prisma.config.ts tsconfig.json ./
+COPY prisma ./prisma
+# O seed usa o código do app (donos e segmentos) e o Prisma Client gerado.
+COPY --from=builder /app/src ./src
+USER node
+CMD ["npx", "prisma", "migrate", "deploy"]
 
 FROM node:22-alpine AS runner
 WORKDIR /app

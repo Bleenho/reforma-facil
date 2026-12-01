@@ -1,0 +1,241 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Montserrat Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-seg-reforma: var(--seg-reforma);
+  --color-seg-limpeza: var(--seg-limpeza);
+  --color-seg-frete: var(--seg-frete);
+  --color-seg-guincho: var(--seg-guincho);
+  --color-seg-padrao: var(--seg-padrao);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/*
+ * Marca: azul-noite, ciano e prata (logo e mockup em docs/marca/).
+ * Escuro é o padrão (classe .dark no <html>, via next-themes); :root é o tema claro.
+ * Cores de texto e botões conferidas para contraste AA nos dois temas.
+ */
+:root {
+  --radius: 0.875rem;
+  --background: #f5f8fb;
+  --foreground: #0b1220;
+  --card: #ffffff;
+  --card-foreground: #0b1220;
+  --popover: #ffffff;
+  --popover-foreground: #0b1220;
+  --primary: #0e7490;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eef5;
+  --secondary-foreground: #0b1220;
+  --muted: #eef2f7;
+  --muted-foreground: #4b5a6d;
+  --accent: #e3f4f8;
+  --accent-foreground: #0b1220;
+  --destructive: #c62828;
+  --border: #dbe3ed;
+  --input: #cfd8e4;
+  --ring: #0891b2;
+  --brand: #0891b2;
+  --success: #047857;
+  --warning: #b45309;
+  --info: #1d4ed8;
+  --seg-reforma: #0891b2;
+  --seg-limpeza: #15803d;
+  --seg-frete: #1d4ed8;
+  --seg-guincho: #c2410c;
+  --seg-padrao: #6d28d9;
+  --glow: 0 0 0 transparent;
+  --hero-from: #e0f5fa;
+  --hero-to: #f5f8fb;
+  --chart-1: #0891b2;
+  --chart-2: #15803d;
+  --chart-3: #1d4ed8;
+  --chart-4: #c2410c;
+  --chart-5: #6d28d9;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0b1220;
+  --sidebar-primary: #0e7490;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e3f4f8;
+  --sidebar-accent-foreground: #0b1220;
+  --sidebar-border: #dbe3ed;
+  --sidebar-ring: #0891b2;
+}
+
+.dark {
+  --background: #070b12;
+  --foreground: #e6edf5;
+  --card: #0d1420;
+  --card-foreground: #e6edf5;
+  --popover: #0d1420;
+  --popover-foreground: #e6edf5;
+  --primary: #22d3ee;
+  --primary-foreground: #03222b;
+  --secondary: #152030;
+  --secondary-foreground: #e6edf5;
+  --muted: #111a27;
+  --muted-foreground: #93a3b8;
+  --accent: #142131;
+  --accent-foreground: #e6edf5;
+  --destructive: #f87171;
+  --border: rgb(148 180 220 / 0.14);
+  --input: rgb(148 180 220 / 0.2);
+  --ring: #22d3ee;
+  --brand: #22d3ee;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --info: #60a5fa;
+  --seg-reforma: #22d3ee;
+  --seg-limpeza: #4ade80;
+  --seg-frete: #3b82f6;
+  --seg-guincho: #fb923c;
+  --seg-padrao: #a78bfa;
+  --glow: 0 0 24px -6px rgb(34 211 238 / 0.45);
+  --hero-from: #0b2236;
+  --hero-to: #070b12;
+  --chart-1: #22d3ee;
+  --chart-2: #4ade80;
+  --chart-3: #3b82f6;
+  --chart-4: #fb923c;
+  --chart-5: #a78bfa;
+  --sidebar: #0a111b;
+  --sidebar-foreground: #e6edf5;
+  --sidebar-primary: #22d3ee;
+  --sidebar-primary-foreground: #03222b;
+  --sidebar-accent: #142131;
+  --sidebar-accent-foreground: #e6edf5;
+  --sidebar-border: rgb(148 180 220 / 0.14);
+  --sidebar-ring: #22d3ee;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+    /* Rolar até um campo/botão não o deixa atrás do topo fixo nem da barra inferior. */
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    @media (width >= 48rem) {
+      scroll-padding-bottom: 1rem;
+    }
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+}
+
+/* Fundo do topo da landing e das telas de entrada: brilho ciano suave. */
+@utility bg-hero {
+  background:
+    radial-gradient(120% 70% at 85% 0%, rgb(34 211 238 / 0.16), transparent 60%),
+    radial-gradient(80% 60% at 0% 10%, rgb(59 130 246 / 0.12), transparent 60%),
+    linear-gradient(180deg, var(--hero-from), var(--hero-to));
+}
+
+/* Card de destaque com brilho na cor recebida em --tone (serviço, status). */
+@utility card-tone {
+  border-color: color-mix(in oklab, var(--tone, var(--brand)) 45%, transparent);
+  background:
+    radial-gradient(
+      120% 120% at 0% 0%,
+      color-mix(in oklab, var(--tone, var(--brand)) 18%, transparent),
+      transparent 60%
+    ),
+    var(--card);
+  box-shadow: 0 0 28px -12px color-mix(in oklab, var(--tone, var(--brand)) 70%, transparent);
+}
+
+/* Espaço para a barra inferior do celular (e a área segura do iPhone). */
+@utility pb-bottom-bar {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+/* Bloco de conteúdo padrão (seções do pedido, painéis, formulários). */
+@utility panel {
+  border-radius: calc(var(--radius) * 1.4);
+  border-width: 1px;
+  background-color: var(--card);
+  padding: 1rem;
+  @media (width >= 40rem) {
+    padding: 1.25rem;
+  }
+}
+
+/* Opção de rádio/checkbox em formato de cartão, fácil de tocar. */
+@utility option-chip {
+  display: flex;
+  min-height: 3rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: calc(var(--radius) * 1.1);
+  border-width: 1px;
+  background-color: var(--card);
+  padding-inline: 1rem;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+  &:has(:checked) {
+    border-color: var(--primary);
+    background-color: color-mix(in oklab, var(--primary) 10%, var(--card));
+  }
+  &:has(:focus-visible) {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+}
