@@ -18,7 +18,7 @@ Todos os objetivos numa branch local, com commits de salvamento por objetivo. No
 
 ## Para o dono configurar em produção (acumulado)
 - `BETTER_AUTH_SECRET` (aleatório, 32+ caracteres) e `BETTER_AUTH_URL` (`https://reformarapidabrasil.com.br`).
-- `OWNER_EMAIL_1`, `OWNER_EMAIL_2`, `OWNER_EMAIL_3`, `OWNER_INITIAL_PASSWORD` (10+ caracteres), depois rodar a imagem de migration e o seed.
+- `OWNER_EMAIL_1` e `OWNER_INITIAL_PASSWORD` (10+ caracteres) obrigatórios; `OWNER_EMAIL_2` e `OWNER_EMAIL_3` podem entrar depois (rodar o seed de novo cria só quem falta). Depois rodar a imagem de migration e o seed.
 - `RESEND_API_KEY`, `EMAIL_FROM` (domínio verificado no Resend) e `APP_URL`.
 - Opcionais: `LOGIN_MAX_ATTEMPTS` (5), `LOGIN_LOCK_MINUTES` (15), `PASSWORD_RESET_MINUTES` (60).
 - Google (login do cliente): criar credencial OAuth "Aplicativo da Web" no Google Cloud, redirect URI `https://reformarapidabrasil.com.br/api/auth/callback/google`, publicar a tela de consentimento para usuários externos; variáveis `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
