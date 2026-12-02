@@ -6,6 +6,7 @@ import { jwt } from "better-auth/plugins/jwt";
 import { mcp } from "@better-auth/mcp";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { isAllowedMcpRedirect } from "@/server/mcp/redirects";
 import { getPrisma } from "@/lib/db/prisma";
 import { getServerEnv } from "@/lib/env";
 import { sendClientMagicLink } from "./client-login";
@@ -170,6 +171,10 @@ function createAuth() {
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationDefaultApplicationType: "infer",
+        // Só devolve o código para os aplicativos do Claude ou para o próprio computador.
+        validateRedirectUri: (uri, _registered, defaultResult) =>
+          defaultResult && isAllowedMcpRedirect(uri),
+        grantTypes: ["authorization_code", "refresh_token"],
         accessTokenExpiresIn: 60 * 60, // 1 hora
         refreshTokenExpiresIn: 60 * 60 * 24 * 30, // 30 dias
       }),

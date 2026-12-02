@@ -10,7 +10,8 @@ vi.mock("next/cache", () => import("@/test/next-mocks").then((m) => m.cacheMock)
 
 import { LOGIN_ERROR } from "@/server/auth/login";
 import { EXPIRED } from "@/server/mcp/oauth-flow";
-import { createPasswordUser } from "@/test/db";
+import { getAuth } from "@/server/auth/auth";
+import { createClientUser, createPasswordUser } from "@/test/db";
 import { resetWithMcpResource, sessionCookie, startAuthorize } from "@/test/oauth";
 import { redirectOf } from "@/test/session-state";
 import { mcpConsentAction, mcpLoginAction } from "./actions";
@@ -93,6 +94,54 @@ describe("telas do login OAuth do MCP", () => {
     const url = new URL(to!);
     expect(url.searchParams.get("error")).toBe("access_denied");
     expect(url.searchParams.has("code")).toBe(false);
+  });
+
+  it("autorizar: cliente (sessão por link mágico) não recebe código", async () => {
+    const userId = await createClientUser("cliente@exemplo.com");
+    const ctx = await getAuth().$context;
+    const session = await ctx.internalAdapter.createSession(userId);
+    state.cookie = `better-auth.session_token=${session.token}`;
+    const { signedQuery } = await startAuthorize();
+    let to: string | null = null;
+    let out: unknown = null;
+    to = await redirectOf(async () => {
+      out = await mcpConsentAction(
+        { error: null },
+        form({ oauth_query: signedQuery, decisao: "autorizar" }),
+      );
+    });
+    if (to) expect(new URL(to).searchParams.has("code")).toBe(false);
+    else expect(out).toMatchObject({ error: expect.any(String) });
+  });
+
+  it("autorizar: dono com troca de senha pendente não autoriza", async () => {
+    await createPasswordUser({
+      email: "novo@exemplo.com",
+      password: "senha-certa-123",
+      mustChangePassword: true,
+    });
+    state.cookie = await sessionCookie("novo@exemplo.com", "senha-certa-123");
+    const { signedQuery } = await startAuthorize(state.cookie);
+    const to = await redirectOf(() =>
+      mcpConsentAction({ error: null }, form({ oauth_query: signedQuery, decisao: "autorizar" })),
+    );
+    expect(new URL(to!).searchParams.get("error")).toBe("access_denied");
+  });
+
+  it("login do MCP: dono com troca de senha pendente vai trocar a senha", async () => {
+    await createPasswordUser({
+      email: "novo@exemplo.com",
+      password: "senha-certa-123",
+      mustChangePassword: true,
+    });
+    const { signedQuery } = await startAuthorize();
+    const to = await redirectOf(() =>
+      mcpLoginAction(
+        { error: null },
+        form({ oauth_query: signedQuery, email: "novo@exemplo.com", password: "senha-certa-123" }),
+      ),
+    );
+    expect(to).toBe("/trocar-senha");
   });
 
   it("autorizar sem sessão: pede para conectar de novo", async () => {

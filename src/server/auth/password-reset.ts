@@ -5,6 +5,7 @@ import { generateToken, hashToken } from "@/lib/tokens";
 import { consumeRateLimit, rateLimitKey } from "@/server/rate-limit";
 import { checkPasswordPolicy, hashPassword, normalizeEmail } from "./password";
 import { isPasswordRole } from "./roles";
+import { revokeMcpOps } from "@/server/mcp/access";
 
 /** Resposta sempre igual, exista ou não o e-mail. */
 export const RESET_REQUESTED_MESSAGE =
@@ -149,6 +150,8 @@ export async function resetPassword(
       data: { mustChangePassword: false, failedLoginCount: 0, lockedUntil: null },
     });
     await tx.session.deleteMany({ where: { userId: record.userId } });
+    // Senha nova desconecta o Claude (MCP).
+    for (const op of revokeMcpOps(tx, record.userId)) await op;
     return true;
   });
   return done ? { ok: true } : { ok: false, error: INVALID_LINK_ERROR };

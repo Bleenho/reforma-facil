@@ -7,7 +7,7 @@ Com o conector, o dono pede pelo Claude o que faria no painel, por exemplo:
 - "Cadastra o prestador João Silva, joao@exemplo.com, (11) 98888-7777, CPF 529.982.247-25, em Pintura, atendendo Campinas/SP, e gera o convite."
 - "Oculta o comentário 12, motivo: linguagem ofensiva."
 
-Antes de alterar qualquer coisa, o Claude mostra o que vai fazer e pede confirmação.
+As ferramentas que alteram dados vêm marcadas como tal, e o Claude normalmente pede confirmação antes de usá-las (quem decide é o aplicativo do Claude). Cada alteração fica registrada com o nome do dono.
 
 ## No claude.ai (computador ou celular)
 1. Abra **Configurações → Conectores** e clique em **Adicionar conector personalizado**.
@@ -24,7 +24,10 @@ claude mcp add --transport http de-forma-rapida https://reformarapidabrasil.com.
 Depois, dentro do Claude Code, rode `/mcp`, escolha `de-forma-rapida` e autentique (abre a mesma tela de login).
 
 ## Desconectar
-No claude.ai: **Configurações → Conectores → De Forma Rápida → Desconectar**. Se um dono for desativado no banco, o acesso dele pelo MCP para na hora.
+No painel, em **Minha conta → Claude conectado → Desconectar o Claude**: o acesso para na hora. Trocar ou redefinir a senha também desconecta. Para tirar o conector do Claude: **Configurações → Conectores → De Forma Rápida → Remover**.
 
 ## O que não sai pelo MCP
-Telefone e e-mail dos clientes e CPF/CNPJ dos prestadores. Fotos também não (só a quantidade).
+Telefone e e-mail dos clientes e CPF/CNPJ dos prestadores. Fotos também não (só a quantidade). A conversa do pedido sai como está escrita.
+
+## Segurança
+O código de acesso só volta para o claude.ai, claude.com ou para o próprio computador (Claude Code). A tela de autorização mostra para onde o acesso vai: se não for o Claude, clique em **Recusar**. Donos com troca de senha pendente precisam trocar a senha no site antes de conectar.

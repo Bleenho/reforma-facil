@@ -3,14 +3,21 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/db/prisma";
 import type { SessionUser } from "@/server/auth/session";
 import { consumeRateLimit, rateLimitKey } from "@/server/rate-limit";
+import { hasMcpConsent } from "./access";
 import { DONO_TOOLS, runDonoTool } from "./tools";
 
 /** Limite por dono: chamadas ao MCP por minuto. */
 const MCP_MAX_PER_MINUTE = 120;
 
 /** Dono ativo dono do token (claim "sub"). Papel e situação vêm do banco, a cada chamada. */
-export async function donoFromClaims(claims: { sub?: unknown }): Promise<SessionUser | null> {
+export async function donoFromClaims(claims: {
+  sub?: unknown;
+  azp?: unknown;
+  client_id?: unknown;
+}): Promise<SessionUser | null> {
   if (typeof claims.sub !== "string" || !claims.sub) return null;
+  const clientId = typeof claims.azp === "string" ? claims.azp : claims.client_id;
+  if (typeof clientId !== "string" || !clientId) return null;
   const user = await getPrisma().user.findUnique({
     where: { id: claims.sub },
     select: {
@@ -22,7 +29,10 @@ export async function donoFromClaims(claims: { sub?: unknown }): Promise<Session
       mustChangePassword: true,
     },
   });
-  if (!user || !user.active || user.role !== "dono") return null;
+  // Troca de senha pendente: primeiro troca no site (como no painel).
+  if (!user || !user.active || user.role !== "dono" || user.mustChangePassword) return null;
+  // Desconectado em "Minha conta" (ou senha trocada): o token deixa de valer na hora.
+  if (!(await hasMcpConsent(user.id, clientId))) return null;
   return {
     id: user.id,
     name: user.name,
@@ -71,7 +81,10 @@ function jsonRpcError(status: number, message: string) {
 }
 
 /** Atende uma chamada MCP já com o token verificado (assinatura, emissor, público, validade). */
-export async function handleMcpRequest(request: Request, claims: { sub?: unknown }) {
+export async function handleMcpRequest(
+  request: Request,
+  claims: { sub?: unknown; azp?: unknown; client_id?: unknown },
+) {
   const user = await donoFromClaims(claims);
   if (!user) return jsonRpcError(403, "Acesso só para donos ativos.");
   if (!(await consumeRateLimit(rateLimitKey("mcp", user.id), MCP_MAX_PER_MINUTE, 60_000))) {

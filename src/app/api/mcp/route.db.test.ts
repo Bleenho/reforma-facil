@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getPrisma } from "@/lib/db/prisma";
 import { createClientUser, createPasswordUser } from "@/test/db";
-import { getMcpToken, RESOURCE, resetWithMcpResource, sessionCookie } from "@/test/oauth";
+import { changePassword } from "@/server/auth/change-password";
+import { revokeMcpAccess } from "@/server/mcp/access";
+import {
+  getMcpToken,
+  RESOURCE,
+  resetWithMcpResource,
+  sessionCookie,
+  startAuthorize,
+} from "@/test/oauth";
 import { POST } from "./route";
 
 // Fluxo OAuth de verdade (Better Auth): registra o cliente MCP, entra, autoriza,
@@ -80,8 +88,56 @@ describe("/api/mcp", () => {
     const token = await getMcpToken(await sessionCookie("dono@exemplo.com", "senha-certa-123"));
     await getPrisma().user.update({ where: { id: donoId }, data: { active: false } });
     const r = await mcp(token, "tools/list");
-    expect([401, 403]).toContain(r.status);
+    expect(r.status).toBe(403);
     expect(r.text).not.toContain("listar_pedidos");
+  });
+
+  it("dono com troca de senha pendente: sem ferramentas até trocar", async () => {
+    await createPasswordUser({
+      email: "dono@exemplo.com",
+      password: "senha-certa-123",
+      mustChangePassword: true,
+    });
+    const token = await getMcpToken(await sessionCookie("dono@exemplo.com", "senha-certa-123"));
+    const r = await mcp(token, "tools/list");
+    expect(r.status).toBe(403);
+  });
+
+  it("desconectar em Minha conta corta o acesso na hora", async () => {
+    const donoId = await createPasswordUser({
+      email: "dono@exemplo.com",
+      password: "senha-certa-123",
+    });
+    const token = await getMcpToken(await sessionCookie("dono@exemplo.com", "senha-certa-123"));
+    expect((await mcp(token, "tools/list")).status).toBe(200);
+    await revokeMcpAccess(donoId);
+    expect((await mcp(token, "tools/list")).status).toBe(403);
+    expect(await getPrisma().oauthRefreshToken.count({ where: { userId: donoId } })).toBe(0);
+  });
+
+  it("trocar a senha desconecta o Claude", async () => {
+    const donoId = await createPasswordUser({
+      email: "dono@exemplo.com",
+      password: "senha-certa-123",
+    });
+    const token = await getMcpToken(await sessionCookie("dono@exemplo.com", "senha-certa-123"));
+    const changed = await changePassword(donoId, {
+      currentPassword: "senha-certa-123",
+      newPassword: "outra-senha-456",
+      confirmPassword: "outra-senha-456",
+    });
+    expect(changed.ok).toBe(true);
+    expect((await mcp(token, "tools/list")).status).toBe(403);
+  });
+
+  it("cliente OAuth com retorno para outro site não recebe código nem chega a autorizar", async () => {
+    await createPasswordUser({ email: "dono@exemplo.com", password: "senha-certa-123" });
+    const cookie = await sessionCookie("dono@exemplo.com", "senha-certa-123");
+    const { next } = await startAuthorize(cookie, "https://evil.example/cb").catch(() => ({
+      next: new URL("http://localhost/registro-recusado"),
+    }));
+    expect(next.hostname).not.toBe("evil.example");
+    expect(next.pathname).not.toBe("/mcp/autorizar");
   });
 
   it("cliente não consegue sessão por senha", async () => {

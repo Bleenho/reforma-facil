@@ -10,9 +10,14 @@ export const AUTH = `${ORIGIN}/api/auth`;
 export const RESOURCE = `${ORIGIN}/api/mcp`;
 export const REDIRECT = "http://127.0.0.1:9999/cb";
 
-/** O plugin cadastra o recurso /api/mcp uma vez por processo; a limpeza do banco apaga. */
+/**
+ * Limpa o banco mantendo o que o Better Auth guarda uma vez por processo: a chave
+ * que assina os tokens (fica em memória também) e o recurso /api/mcp.
+ */
 export async function resetWithMcpResource() {
+  const keys = await getPrisma().jwks.findMany();
   await resetDatabase();
+  if (keys.length > 0) await getPrisma().jwks.createMany({ data: keys });
   const now = new Date();
   await getPrisma().oauthResource.create({
     data: {
@@ -31,14 +36,14 @@ export const cookieFrom = (res: Response) =>
     .join("; ");
 
 /** Cliente MCP registrado sozinho (registro dinâmico), como o claude.ai faz. */
-export async function registerClient() {
+export async function registerClient(redirectUri = REDIRECT) {
   const res = await getAuth().handler(
     new Request(`${AUTH}/oauth2/register`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: ORIGIN },
       body: JSON.stringify({
         client_name: "Teste",
-        redirect_uris: [REDIRECT],
+        redirect_uris: [redirectUri],
         token_endpoint_auth_method: "none",
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],
@@ -59,14 +64,14 @@ export async function sessionCookie(email: string, password: string) {
 }
 
 /** Começa a autorização. Devolve para onde o /oauth2/authorize mandou. */
-export async function startAuthorize(cookie?: string) {
-  const clientId = await registerClient();
+export async function startAuthorize(cookie?: string, redirectUri = REDIRECT) {
+  const clientId = await registerClient(redirectUri);
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const q = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
-    redirect_uri: REDIRECT,
+    redirect_uri: redirectUri,
     code_challenge: challenge,
     code_challenge_method: "S256",
     state: "s1",

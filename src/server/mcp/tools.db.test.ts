@@ -4,8 +4,10 @@ import type { SessionUser } from "@/server/auth/session";
 import { createPedido } from "@/server/pedidos/pedidos";
 import { createPasswordUser, resetDatabase } from "@/test/db";
 import { createCliente, setupMarketplace } from "@/test/fixtures";
+import { revokeMcpAccess } from "./access";
 import { donoFromClaims } from "./server";
-import { DONO_TOOLS, runDonoTool } from "./tools";
+import { argsForLog, DONO_TOOLS, runDonoTool } from "./tools";
+import { pegarPedido } from "@/server/pedidos/fluxo";
 
 describe("ferramentas do MCP dos donos", () => {
   let dono: SessionUser;
@@ -121,6 +123,106 @@ describe("ferramentas do MCP dos donos", () => {
     expect(convite).toEqual({ ok: false, error: "Reative o prestador antes de convidar." });
   });
 
+  it("log não guarda CPF/CNPJ nem telefone inteiros", async () => {
+    const log = JSON.parse(
+      argsForLog({ nome: "João", documento: "529.982.247-25", telefone: "(11) 98888-7777" }),
+    );
+    expect(log).toEqual({ nome: "João", documento: "***25", telefone: "***77" });
+    await runDonoTool(
+      "cadastrar_prestador",
+      {
+        nome: "João Silva",
+        email: "joao@exemplo.com",
+        telefone: "(11) 98888-7777",
+        documento: "529.982.247-25",
+      },
+      dono,
+    );
+    const row = await getPrisma().acaoMcp.findFirstOrThrow({
+      where: { ferramenta: "cadastrar_prestador" },
+    });
+    expect(row.argumentos).not.toContain("52998224725");
+    expect(row.argumentos).not.toContain("529.982.247-25");
+    expect(row.argumentos).not.toContain("98888");
+  });
+
+  it("ver_pedido traz conversa e negociação; dono conversa e cancela pelo MCP", async () => {
+    const cliente = await createCliente("ana@exemplo.com", "Ana Cliente");
+    const p = await createPedido(cliente, {
+      subsegmentoId: m.pintura.id,
+      cidadeId: m.sp.id,
+      bairro: "Moema",
+      descricao: "Pintar a sala inteira, por favor.",
+      prazo: "urgente",
+    });
+    if (!p.ok) throw new Error(p.error);
+    const pintor = {
+      id: m.prestadorUserId,
+      name: "Pintor",
+      email: "pintor@exemplo.com",
+      role: "prestador" as const,
+      mustChangePassword: false,
+    };
+    expect((await pegarPedido(pintor, p.data.id)).ok).toBe(true);
+
+    const msg = await runDonoTool(
+      "enviar_mensagem",
+      { pedidoId: p.data.id, texto: "Oi, aqui é a equipe." },
+      dono,
+    );
+    expect(msg.ok).toBe(true);
+    const detalhe = await runDonoTool("ver_pedido", { pedidoId: p.data.id }, dono);
+    expect(detalhe.ok).toBe(true);
+    const data = (detalhe as { data: Record<string, unknown> }).data;
+    expect(data).toHaveProperty("orcamentos");
+    expect(data).toHaveProperty("visitas");
+    expect(data).toHaveProperty("negocio");
+    expect(JSON.stringify(data.mensagens)).toContain("Oi, aqui é a equipe.");
+
+    const semMotivo = await runDonoTool(
+      "cancelar_pedido",
+      { pedidoId: p.data.id, motivo: "" },
+      dono,
+    );
+    expect(semMotivo.ok).toBe(false);
+    const cancel = await runDonoTool(
+      "cancelar_pedido",
+      { pedidoId: p.data.id, motivo: "Cliente pediu por telefone." },
+      dono,
+    );
+    expect(cancel.ok).toBe(true);
+    const pedido = await getPrisma().pedidoOrcamento.findUniqueOrThrow({
+      where: { id: p.data.id },
+    });
+    expect(pedido.status).toBe("cancelado");
+  });
+
+  it("gerar_convite devolve o link e a mensagem pronta do WhatsApp", async () => {
+    // O prestador do cenário já tem senha; um recém-cadastrado ainda não.
+    const novo = await runDonoTool(
+      "cadastrar_prestador",
+      {
+        nome: "João Silva",
+        email: "joao@exemplo.com",
+        telefone: "(11) 98888-7777",
+        documento: "529.982.247-25",
+        subsegmentoIds: [m.pintura.id],
+      },
+      dono,
+    );
+    expect(novo.ok).toBe(true);
+    const prestadorId = (novo as { data: { id: number } }).data.id;
+    const out = await runDonoTool("gerar_convite", { prestadorId }, dono);
+    expect(out.ok).toBe(true);
+    const data = (out as { data: { link: string; whatsapp: string } }).data;
+    expect(data.link).toContain("/convite/");
+    expect(data.whatsapp.startsWith("https://wa.me/5511988887777?text=")).toBe(true);
+    const log = await getPrisma().acaoMcp.findFirstOrThrow({
+      where: { ferramenta: "gerar_convite" },
+    });
+    expect(log.argumentos).not.toContain("convite/");
+  });
+
   it("listar_pedidos aceita filtros e pagina", async () => {
     const out = await runDonoTool("listar_pedidos", { status: "aberto", pagina: 1 }, dono);
     expect(out).toMatchObject({ ok: true, data: { total: 0, page: 1 } });
@@ -130,7 +232,20 @@ describe("ferramentas do MCP dos donos", () => {
 describe("donoFromClaims", () => {
   beforeEach(resetDatabase);
 
-  it("só dono ativo, pelo sub do token", async () => {
+  /** Cliente OAuth e consentimento do usuário (como depois de "Autorizar"). */
+  async function consent(userId: string, clientId = "app-1") {
+    const prisma = getPrisma();
+    await prisma.oauthClient.upsert({
+      where: { clientId },
+      update: {},
+      create: { id: crypto.randomUUID(), clientId, redirectUris: ["https://claude.ai/cb"] },
+    });
+    await prisma.oauthConsent.create({
+      data: { id: crypto.randomUUID(), clientId, userId, scopes: ["openid"] },
+    });
+  }
+
+  it("só dono ativo, sem troca de senha pendente e com o aplicativo autorizado", async () => {
     const dono = await createPasswordUser({
       email: "dono@exemplo.com",
       password: "senha-certa-123",
@@ -140,15 +255,29 @@ describe("donoFromClaims", () => {
       password: "senha-certa-123",
       active: false,
     });
+    const pendente = await createPasswordUser({
+      email: "nova@exemplo.com",
+      password: "senha-certa-123",
+      mustChangePassword: true,
+    });
     const prestador = await createPasswordUser({
       email: "p@exemplo.com",
       password: "senha-certa-123",
       role: "prestador",
     });
-    expect((await donoFromClaims({ sub: dono }))?.id).toBe(dono);
-    expect(await donoFromClaims({ sub: inativo })).toBeNull();
-    expect(await donoFromClaims({ sub: prestador })).toBeNull();
-    expect(await donoFromClaims({})).toBeNull();
-    expect(await donoFromClaims({ sub: 123 })).toBeNull();
+    for (const id of [dono, inativo, pendente, prestador]) await consent(id);
+
+    expect((await donoFromClaims({ sub: dono, azp: "app-1" }))?.id).toBe(dono);
+    expect((await donoFromClaims({ sub: dono, client_id: "app-1" }))?.id).toBe(dono);
+    expect(await donoFromClaims({ sub: dono, azp: "outro-app" })).toBeNull();
+    expect(await donoFromClaims({ sub: dono })).toBeNull();
+    expect(await donoFromClaims({ sub: inativo, azp: "app-1" })).toBeNull();
+    expect(await donoFromClaims({ sub: pendente, azp: "app-1" })).toBeNull();
+    expect(await donoFromClaims({ sub: prestador, azp: "app-1" })).toBeNull();
+    expect(await donoFromClaims({ azp: "app-1" })).toBeNull();
+    expect(await donoFromClaims({ sub: 123, azp: "app-1" })).toBeNull();
+
+    await revokeMcpAccess(dono);
+    expect(await donoFromClaims({ sub: dono, azp: "app-1" })).toBeNull();
   });
 });

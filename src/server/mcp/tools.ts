@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { getPrisma } from "@/lib/db/prisma";
-import { UFS } from "@/lib/br";
+import { UFS, whatsappUrl } from "@/lib/br";
 import type { SessionUser } from "@/server/auth/session";
 import {
+  avaliacaoDoPedido,
   listarParaModeracao,
   moderarAvaliacao,
   resumoPrestador,
@@ -29,6 +30,9 @@ import {
   parseFiltros,
   pedidosDoPrestador,
 } from "@/server/donos/pedidos";
+import { getNegocio } from "@/server/orcamento/negocio";
+import { listOrcamentos } from "@/server/orcamento/orcamentos";
+import { cancelarPedidoPelaEquipe, enviarMensagem, listMensagens } from "@/server/pedidos/fluxo";
 import { createInvite } from "@/server/prestadores/convites";
 import {
   addCidade,
@@ -147,9 +151,9 @@ export const DONO_TOOLS: DonoTool[] = [
     name: "ver_pedido",
     title: "Ver pedido",
     description:
-      "Detalhe de um pedido: serviço, cidade e bairro, descrição, respostas, status, prestador e histórico. Telefone e e-mail do cliente não são enviados.",
+      "Detalhe completo de um pedido: serviço, cidade e bairro, descrição, respostas, status, prestador, histórico, conversa (chat), visitas, orçamentos e negociação, negócio fechado e avaliação. Telefone e e-mail do cliente não são enviados.",
     input: z.object({ pedidoId: id }),
-    run: async ({ pedidoId }) => {
+    run: async ({ pedidoId }, user) => {
       const p = await detalheParaDonos(pedidoId);
       if (!p) return { ok: false, error: "Pedido não encontrado." };
       const historico = await getPrisma().pedidoHistorico.findMany({
@@ -158,6 +162,17 @@ export const DONO_TOOLS: DonoTool[] = [
         take: 100,
         select: { de: true, para: true, observacao: true, createdAt: true },
       });
+      const [mensagens, visitas, orcamentos, negocio, avaliacao] = await Promise.all([
+        listMensagens(user, pedidoId),
+        getPrisma().visitaTecnica.findMany({
+          where: { pedidoId },
+          orderBy: { createdAt: "asc" },
+          select: { id: true, dataHora: true, situacao: true, respondidaEm: true, createdAt: true },
+        }),
+        listOrcamentos(pedidoId),
+        getNegocio(pedidoId),
+        avaliacaoDoPedido(pedidoId),
+      ]);
       const { cliente, fotos, ...rest } = p;
       return {
         ok: true,
@@ -166,6 +181,15 @@ export const DONO_TOOLS: DonoTool[] = [
           cliente: { nome: cliente.clientePerfil?.nome ?? cliente.name },
           quantidadeDeFotos: fotos.length,
           historico,
+          mensagens: (mensagens ?? []).map((m) => ({
+            texto: m.texto,
+            em: m.createdAt,
+            autor: m.autor.role === "cliente" ? "cliente" : `${m.autor.role}: ${m.autor.name}`,
+          })),
+          visitas,
+          orcamentos,
+          negocio,
+          avaliacao,
         },
       };
     },
@@ -424,7 +448,39 @@ export const DONO_TOOLS: DonoTool[] = [
       "Gera o link para o prestador criar a senha (vale 1 dia; o anterior deixa de valer). Entregue o link só ao próprio prestador.",
     input: z.object({ prestadorId: id }),
     write: true,
-    run: async ({ prestadorId }, user) => fromResult(await createInvite(prestadorId, user.id)),
+    run: async ({ prestadorId }, user) => {
+      const r = await createInvite(prestadorId, user.id);
+      if (!r.ok) return fromResult(r);
+      const p = await getPrestador(prestadorId);
+      const mensagem = `Olá, ${p?.user.name ?? ""}! Você foi cadastrado como prestador no De Forma Rápida. Abra o link para criar sua senha (vale por 1 dia): ${r.data.link}`;
+      return {
+        ok: true,
+        data: { ...r.data, whatsapp: p ? whatsappUrl(p.telefone, mensagem) : null },
+      };
+    },
+  }),
+
+  // ------------------------------ Pedidos ------------------------------
+  tool({
+    name: "cancelar_pedido",
+    title: "Cancelar pedido (equipe)",
+    description:
+      "Cancela um pedido em nome da equipe, com motivo obrigatório. Cliente e prestador são avisados. Pedido concluído ou já cancelado não muda.",
+    input: z.object({ pedidoId: id, motivo: z.string().max(300) }),
+    write: true,
+    destructive: true,
+    run: async ({ pedidoId, motivo }, user) =>
+      fromResult(await cancelarPedidoPelaEquipe(user, pedidoId, motivo)),
+  }),
+  tool({
+    name: "enviar_mensagem",
+    title: "Mandar mensagem no pedido",
+    description:
+      "Escreve no chat do pedido como equipe (cliente e prestador veem). Só depois que um prestador pegou o pedido.",
+    input: z.object({ pedidoId: id, texto: z.string().max(2000) }),
+    write: true,
+    run: async ({ pedidoId, texto }, user) =>
+      fromResult(await enviarMensagem(user, pedidoId, texto)),
   }),
 
   // ------------------------------ Comentários ------------------------------
@@ -445,9 +501,22 @@ export const DONO_TOOLS: DonoTool[] = [
   }),
 ];
 
-/** Argumentos para o log: sem valores longos. */
-function argsForLog(args: unknown): string {
-  return JSON.stringify(args ?? {}).slice(0, 2000);
+/** Campos que não vão inteiros para o log (dados pessoais do prestador). */
+const MASKED_FIELDS = new Set(["documento", "telefone"]);
+
+/** Mantém só os 2 últimos dígitos: "***25". */
+const mask = (v: unknown) =>
+  typeof v === "string" ? `***${v.replace(/D/g, "").slice(-2)}` : "***";
+
+/** Argumentos para o log: sem CPF/CNPJ e telefone inteiros, sem valores longos. */
+export function argsForLog(args: unknown): string {
+  const safe =
+    args && typeof args === "object" && !Array.isArray(args)
+      ? Object.fromEntries(
+          Object.entries(args).map(([k, v]) => [k, MASKED_FIELDS.has(k) ? mask(v) : v]),
+        )
+      : (args ?? {});
+  return JSON.stringify(safe).slice(0, 2000);
 }
 
 /**

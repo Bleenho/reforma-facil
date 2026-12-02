@@ -1,6 +1,7 @@
 import { getPrisma } from "@/lib/db/prisma";
 import { consumeRateLimit } from "@/server/rate-limit";
 import { checkPasswordPolicy, hashPassword, verifyPassword } from "./password";
+import { revokeMcpOps } from "@/server/mcp/access";
 
 export type ChangePasswordResult = { ok: true } | { ok: false; error: string };
 
@@ -47,6 +48,8 @@ export async function changePassword(
     prisma.session.deleteMany({
       where: currentSessionToken ? { userId, NOT: { token: currentSessionToken } } : { userId },
     }),
+    // Senha nova desconecta o Claude (MCP): é preciso autorizar de novo.
+    ...revokeMcpOps(prisma, userId),
   ]);
   return { ok: true };
 }

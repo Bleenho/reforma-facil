@@ -44,7 +44,8 @@ export async function mcpConsentAction(
   const h = await currentRequestHeaders();
   const user = await getSessionUser(h);
   if (!user) return { error: "Sua sessão terminou. Volte ao Claude e conecte de novo." };
-  const accept = formData.get("decisao") === "autorizar" && user.role === "dono";
+  const accept =
+    formData.get("decisao") === "autorizar" && user.role === "dono" && !user.mustChangePassword;
   let url: string;
   try {
     const result = (await getAuth().api.oauth2Consent({
