@@ -16,7 +16,7 @@ import { detalheParaPrestador } from "@/server/pedidos/consultas";
 import { listHistorico } from "@/server/pedidos/fluxo";
 import { EM_ANDAMENTO } from "@/server/pedidos/status";
 
-export const metadata: Metadata = { title: "Pedido | De Forma Fácil" };
+export const metadata: Metadata = { title: "Pedido | De Forma Rápida" };
 
 export default async function PrestadorPedidoPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireRole("prestador");
@@ -74,7 +74,7 @@ export default async function PrestadorPedidoPage({ params }: { params: Promise<
               <a
                 href={whatsappUrl(
                   contato.telefone,
-                  `Olá, ${contato.nome}! Sou ${user.name}, do De Forma Fácil, sobre o seu pedido.`,
+                  `Olá, ${contato.nome}! Sou ${user.name}, do De Forma Rápida, sobre o seu pedido.`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

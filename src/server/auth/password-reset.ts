@@ -98,7 +98,7 @@ async function sendResetLink(email: string, now: Date) {
   try {
     await getEmailSender().send({
       to: email,
-      subject: "Criar uma nova senha | De Forma Fácil",
+      subject: "Criar uma nova senha | De Forma Rápida",
       text: [
         `Olá, ${user.name}.`,
         "",

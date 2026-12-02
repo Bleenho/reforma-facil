@@ -1,4 +1,4 @@
-# De Forma Fácil (reforma-facil)
+# De Forma Rápida (reforma-facil)
 
 Marketplace de serviços para imóveis: o cliente pede orçamento, um prestador do serviço e da cidade pega o pedido, os dois conversam, pode haver visita técnica, o prestador manda o orçamento, o cliente aceita, faz contraproposta ou recusa, o negócio fecha com data combinada, o serviço é concluído e o cliente avalia. O que construir está em [docs/SPEC.md](docs/SPEC.md); as escolhas feitas no caminho, em [docs/DECISOES.md](docs/DECISOES.md).
 

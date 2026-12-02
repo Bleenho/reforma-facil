@@ -224,7 +224,7 @@ export default async function Home() {
               Sou prestador ou dono
             </Link>
           </nav>
-          <p>© {new Date().getFullYear()} De Forma Fácil</p>
+          <p>© {new Date().getFullYear()} De Forma Rápida</p>
         </div>
       </footer>
     </div>

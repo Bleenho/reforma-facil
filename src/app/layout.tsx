@@ -6,10 +6,10 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "De Forma Fácil",
+  title: "De Forma Rápida",
   description:
     "A solução está a um clique. Peça orçamento de reforma, limpeza, frete e guincho para o seu imóvel.",
-  applicationName: "De Forma Fácil",
+  applicationName: "De Forma Rápida",
 };
 
 export const viewport: Viewport = {

@@ -141,7 +141,7 @@ Pontos que a spec deixa em aberto ou que precisaram de escolha. O dono revisa no
 - **Página inicial:** landing com chamada, cards de serviço no estilo do mockup, "Como funciona" em 3 passos, faixa de confiança e rodapé.
 - **Regras de negócio:** nenhuma mudou. Só foi acrescentado o slug do segmento em algumas consultas (para o ícone). Os botões novos de WhatsApp/Ligar usam o mesmo telefone que já aparecia na tela (o contato do cliente continua só depois que o prestador pega o pedido).
 
-## Marca: De Forma Fácil (atualização)
-- **Marca: "De Forma Fácil"** (substitui "Reforma Rápida Brasil"), slogan "A solução está a um clique", logo e cores do mockup do dono. Reforma passa a ser um dos serviços de dentro do app ("Reforma Rápida"), ao lado de Limpeza, Frete e Guincho.
-- **Domínio continua `reformarapidabrasil.com.br`** (já comprado). O `www.` redireciona (308) para o domínio principal. DNS em `docs/dns.md`; remetente dos e-mails `De Forma Fácil <nao-responda@reformarapidabrasil.com.br>`.
+## Marca: De Forma Rápida (atualização)
+- **Marca: "De Forma Rápida"** (substitui "Reforma Rápida Brasil"), slogan "A solução está a um clique", logo e cores do mockup do dono. Reforma passa a ser um dos serviços de dentro do app ("Reforma Rápida"), ao lado de Limpeza, Frete e Guincho.
+- **Domínio continua `reformarapidabrasil.com.br`** (já comprado). O `www.` redireciona (308) para o domínio principal. DNS em `docs/dns.md`; remetente dos e-mails `De Forma Rápida <nao-responda@reformarapidabrasil.com.br>`.
 - O repositório continua `reforma-facil` e o schema do banco continua `reforma_facil` (nome interno, não aparece para ninguém).

@@ -37,11 +37,11 @@ export async function sendClientMagicLink(emailInput: string, url: string) {
   try {
     await getEmailSender().send({
       to: email,
-      subject: "Seu link para entrar | De Forma Fácil",
+      subject: "Seu link para entrar | De Forma Rápida",
       text: [
         "Olá!",
         "",
-        `Para entrar no De Forma Fácil, abra o link abaixo. Ele vale por ${minutes} minutos e só funciona uma vez.`,
+        `Para entrar no De Forma Rápida, abra o link abaixo. Ele vale por ${minutes} minutos e só funciona uma vez.`,
         "",
         url,
         "",
