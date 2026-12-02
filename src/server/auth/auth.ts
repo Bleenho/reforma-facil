@@ -2,6 +2,10 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
+import { jwt } from "better-auth/plugins/jwt";
+import { mcp } from "@better-auth/mcp";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { getPrisma } from "@/lib/db/prisma";
 import { getServerEnv } from "@/lib/env";
 import { sendClientMagicLink } from "./client-login";
@@ -43,7 +47,35 @@ export const DISABLED_AUTH_PATHS = [
   // Link mágico: o pedido do link passa só pela action do app (limite e resposta neutra).
   // A verificação (/magic-link/verify) fica ligada: é o link que o cliente clica.
   "/sign-in/magic-link",
+  // Token JWT da sessão do navegador (plugin jwt): o app não usa. Os tokens do MCP
+  // saem só pelo fluxo OAuth (/oauth2/token).
+  "/token",
+  // Gestão de clientes e consentimentos OAuth pelo navegador: o app não usa. Os
+  // clientes MCP se registram por /oauth2/register; o resto fica fechado.
+  "/oauth2/create-client",
+  "/oauth2/get-client",
+  "/oauth2/get-clients",
+  "/oauth2/update-client",
+  "/oauth2/delete-client",
+  "/oauth2/client/rotate-secret",
+  "/oauth2/public-client-prelogin",
+  "/oauth2/get-consent",
+  "/oauth2/get-consents",
+  "/oauth2/update-consent",
+  "/oauth2/delete-consent",
+  "/admin/oauth2/create-client",
+  "/admin/oauth2/update-client",
+  "/admin/oauth2/resources",
 ];
+
+/** Telas do login OAuth do MCP dos donos. */
+export const MCP_LOGIN_PAGE = "/mcp/entrar";
+export const MCP_CONSENT_PAGE = "/mcp/autorizar";
+
+/** Endereço do MCP dos donos. Os tokens de acesso só valem para ele. */
+export function mcpResourceUrl(baseURL: string): string {
+  return new URL("/api/mcp", baseURL).toString();
+}
 
 /** Login com Google só existe se as credenciais estiverem configuradas. */
 const GOOGLE_PATHS = ["/sign-in/social", "/callback/google"];
@@ -66,10 +98,11 @@ export async function canCreateSession(userId: string, path: string | undefined)
 
 function createAuth() {
   const env = getServerEnv();
+  const baseURL = env.BETTER_AUTH_URL ?? env.APP_URL;
   const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   return betterAuth({
     appName: "De Forma Rápida",
-    baseURL: env.BETTER_AUTH_URL ?? env.APP_URL,
+    baseURL,
     secret: env.BETTER_AUTH_SECRET ?? "segredo-so-para-desenvolvimento-e-testes-0000",
     database: prismaAdapter(getPrisma(), { provider: "postgresql" }),
     disabledPaths: googleEnabled ? DISABLED_AUTH_PATHS : [...DISABLED_AUTH_PATHS, ...GOOGLE_PATHS],
@@ -125,6 +158,22 @@ function createAuth() {
         storeToken: "hashed",
         sendMagicLink: ({ email, url }) => sendClientMagicLink(email, url),
       }),
+      // MCP dos donos: o app vira servidor OAuth. Tokens JWT ligados ao endereço
+      // /api/mcp. Quem pode usar (só dono ativo) é checado em /api/mcp a cada chamada.
+      jwt({ disableSettingJwtHeader: true }),
+      mcp({
+        loginPage: MCP_LOGIN_PAGE,
+        consentPage: MCP_CONSENT_PAGE,
+        resource: mcpResourceUrl(baseURL),
+        // Clientes MCP antigos (registro dinâmico). Registrar um cliente não dá acesso:
+        // ainda é preciso um dono entrar com e-mail e senha e autorizar.
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationDefaultApplicationType: "infer",
+        accessTokenExpiresIn: 60 * 60, // 1 hora
+        refreshTokenExpiresIn: 60 * 60 * 24 * 30, // 30 dias
+      }),
+      cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
       // nextCookies precisa ser o último.
       nextCookies(),
     ],

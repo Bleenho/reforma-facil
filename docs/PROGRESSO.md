@@ -15,6 +15,7 @@ Todos os objetivos numa branch local, com commits de salvamento por objetivo. No
 | 8 Orçamento | feito |
 | 9 Fechamento | feito |
 | 10 Comentários | feito |
+| MCP dos donos | feito (branch `feat/obj-11-mcp-donos`) |
 
 ## Para o dono configurar em produção (acumulado)
 - `BETTER_AUTH_SECRET` (aleatório, 32+ caracteres) e `BETTER_AUTH_URL` (`https://reformarapidabrasil.com.br`).
@@ -25,3 +26,4 @@ Todos os objetivos numa branch local, com commits de salvamento por objetivo. No
 - Cloudflare R2: bucket **privado** (sem domínio público), token com permissão de leitura e escrita só nesse bucket; variáveis `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
 - Opcionais: `MAGIC_LINK_MINUTES` (15), `TRUSTED_IP_HEADER` (x-real-ip), `SUPORTE_WHATSAPP` (número do suporte com DDI e DDD, só dígitos, ex.: 5511999999999; sem ele, o botão "Suporte" não aparece).
 - Tarefas diárias: `JOBS_SECRET` (aleatório, 32+ caracteres) e um agendamento diário no Dokploy: `curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" https://reformarapidabrasil.com.br/api/jobs/diarios`. Opcionais: `AVALIACAO_LEMBRETE_DIAS` (3), `COMISSAO_PERCENTUAL` (15).
+- MCP dos donos: nenhuma variável nova. Depois do deploy, **rodar o Migrate de novo** (cria as tabelas `oauth_*` e `acao_mcp`). `BETTER_AUTH_URL` precisa ser o domínio definitivo (`https://reformarapidabrasil.com.br`): o endereço do MCP é ele + `/api/mcp`. Como conectar: `docs/mcp-donos.md`.

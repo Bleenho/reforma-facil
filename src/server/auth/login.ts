@@ -4,7 +4,7 @@ import { consumeRateLimit, rateLimitKey } from "@/server/rate-limit";
 import { clientIpFrom } from "@/server/request";
 import { getAuth } from "./auth";
 import { hashPassword, normalizeEmail, verifyPassword } from "./password";
-import { HOME_BY_ROLE, isPasswordRole } from "./roles";
+import { HOME_BY_ROLE, isPasswordRole, type Papel } from "./roles";
 
 /** Mesma mensagem para e-mail inexistente, senha errada, bloqueio e usuário inativo. */
 export const LOGIN_ERROR =
@@ -56,6 +56,8 @@ export async function loginWithPassword(
   input: { email: string; password: string },
   requestHeaders: Headers,
   now = new Date(),
+  /** Restringe quem pode entrar por esta tela (ex.: só donos no login do MCP). */
+  options: { onlyRoles?: readonly Papel[] } = {},
 ): Promise<LoginResult> {
   const env = getServerEnv();
   const email = normalizeEmail(input.email);
@@ -71,7 +73,8 @@ export async function loginWithPassword(
     where: { email },
     select: { id: true, role: true, active: true, mustChangePassword: true },
   });
-  if (!user || !isPasswordRole(user.role) || !user.active) {
+  const roleAllowed = user && (!options.onlyRoles || options.onlyRoles.includes(user.role));
+  if (!user || !isPasswordRole(user.role) || !user.active || !roleAllowed) {
     await spendPasswordTime(password);
     return fail;
   }
