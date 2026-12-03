@@ -34,7 +34,7 @@ No Resend → **Domains** → "Add domain" → `reformarapidabrasil.com.br` (reg
 
 Depois de criar, clique em **Verify** no Resend. Quando ficar "Verified":
 - crie a chave em Resend → API Keys (permissão "Sending access", só este domínio) → vai em `RESEND_API_KEY` no Dokploy;
-- `EMAIL_FROM` = `De Forma Fácil <nao-responda@reformarapidabrasil.com.br>` (troque o nome se a marca mudar).
+- `EMAIL_FROM` = `De Forma Rápida <nao-responda@reformarapidabrasil.com.br>` (troque o nome se a marca mudar).
 
 ## 4. No Dokploy (aplicação reforma-facil)
 
@@ -45,7 +45,7 @@ Depois de criar, clique em **Verify** no Resend. Quando ficar "Verified":
    ```
    APP_URL=https://reformarapidabrasil.com.br
    BETTER_AUTH_URL=https://reformarapidabrasil.com.br
-   EMAIL_FROM=De Forma Fácil <nao-responda@reformarapidabrasil.com.br>
+   EMAIL_FROM=De Forma Rápida <nao-responda@reformarapidabrasil.com.br>
    TRUSTED_IP_HEADER=x-real-ip
    ```
    (as demais variáveis estão em `docs/PROGRESSO.md`).

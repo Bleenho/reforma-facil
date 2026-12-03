@@ -54,13 +54,24 @@ describe("seed dos donos", () => {
     expect(after.password).toBe("hash-trocado");
   });
 
+  it("donos 2 e 3 podem vir depois: rodar de novo cria só quem falta", async () => {
+    const first = await seedOwners(getPrisma(), {
+      ...env,
+      OWNER_EMAIL_2: "",
+      OWNER_EMAIL_3: undefined,
+    });
+    expect(first).toEqual({ created: 1, existing: 0 });
+    const second = await seedOwners(getPrisma(), env);
+    expect(second).toEqual({ created: 2, existing: 1 });
+    expect(await getPrisma().user.count({ where: { role: "dono" } })).toBe(3);
+  });
+
   it("falha com erro claro, sem mostrar valores, se faltar variável", async () => {
-    expect(() => readOwnerConfig({ ...env, OWNER_EMAIL_3: "" })).toThrow(/OWNER_EMAIL_3/);
     expect(() => readOwnerConfig({ ...env, OWNER_INITIAL_PASSWORD: undefined })).toThrow(
       /OWNER_INITIAL_PASSWORD/,
     );
     try {
-      readOwnerConfig({ ...env, OWNER_EMAIL_3: "" });
+      readOwnerConfig({ ...env, OWNER_INITIAL_PASSWORD: "" });
     } catch (error) {
       expect(String(error)).not.toContain("dono2@exemplo.com");
     }

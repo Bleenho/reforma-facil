@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuthCard } from "@/components/auth-card";
 import { ForgotForm } from "./forgot-form";
 
-export const metadata: Metadata = { title: "Esqueci a senha | De Forma Fácil" };
+export const metadata: Metadata = { title: "Esqueci a senha | De Forma Rápida" };
 
 export default function EsqueciSenhaPage() {
   return (

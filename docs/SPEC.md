@@ -10,7 +10,7 @@
 
 Marketplace de serviços para imóveis. O cliente final pede um orçamento, um prestador do subsegmento e da cidade pega o pedido (só um por pedido), os dois conversam por chat, pode haver visita técnica, o prestador manda orçamento com valor e datas, o cliente aceita, contrapropõe ou recusa, o negócio fecha com data combinada, o serviço é concluído e o cliente comenta e avalia.
 
-O nome comercial pode virar "De Forma Fácil"; o repositório será renomeado depois. Domínio planejado: `deformafacil.agendota.com`.
+O nome comercial pode virar "De Forma Rápida"; o repositório será renomeado depois. Domínio planejado: `deformafacil.agendota.com`.
 
 **Três perfis, cada um com visão separada:**
 - **Donos (sócios):** Pablo e mais dois. Veem tudo, cadastram segmentos, perguntas, prestadores e moderam comentários.

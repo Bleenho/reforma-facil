@@ -20,7 +20,7 @@ import {
 } from "../../actions";
 
 export const metadata: Metadata = {
-  title: "Perguntas do subsegmento | Donos | De Forma Fácil",
+  title: "Perguntas do subsegmento | Donos | De Forma Rápida",
 };
 
 const TIPO_OPTIONS = (Object.keys(TIPO_LABEL) as TipoPergunta[]).map((value) => ({

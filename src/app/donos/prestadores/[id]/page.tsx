@@ -22,7 +22,7 @@ import {
 import { InvitePanel } from "../invite-panel";
 import { PrestadorFields } from "../prestador-fields";
 
-export const metadata: Metadata = { title: "Prestador | Donos | De Forma Fácil" };
+export const metadata: Metadata = { title: "Prestador | Donos | De Forma Rápida" };
 
 export default async function PrestadorPage({
   params,

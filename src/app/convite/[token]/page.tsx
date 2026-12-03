@@ -4,7 +4,7 @@ import { FormMessage } from "@/components/form-message";
 import { findValidInvite, INVALID_INVITE } from "@/server/prestadores/convites";
 import { AcceptForm } from "./accept-form";
 
-export const metadata: Metadata = { title: "Convite | De Forma Fácil", robots: "noindex" };
+export const metadata: Metadata = { title: "Convite | De Forma Rápida", robots: "noindex" };
 
 export default async function ConvitePage({ params }: { params: Promise<{ token: string }> }) {
   const token = (await params).token.slice(0, 200);

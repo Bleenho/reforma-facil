@@ -123,7 +123,7 @@ export async function sendAvisoEmail(avisoId: number): Promise<boolean> {
   try {
     await getEmailSender().send({
       to: aviso.destinatario.email,
-      subject: `${aviso.texto.slice(0, 80)} | De Forma Fácil`,
+      subject: `${aviso.texto.slice(0, 80)} | De Forma Rápida`,
       text: [`Olá, ${aviso.destinatario.name}.`, "", aviso.texto, "", `Veja no app: ${url}`].join(
         "\n",
       ),

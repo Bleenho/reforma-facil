@@ -7,7 +7,7 @@ import { countUnread } from "@/server/avisos/avisos";
 import { filaDoPrestador, meusPedidosDoPrestador } from "@/server/pedidos/consultas";
 import { EM_ANDAMENTO } from "@/server/pedidos/status";
 
-export const metadata: Metadata = { title: "Início | De Forma Fácil" };
+export const metadata: Metadata = { title: "Início | De Forma Rápida" };
 
 export default async function PrestadorPage() {
   const user = await requireRole("prestador");

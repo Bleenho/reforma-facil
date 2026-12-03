@@ -3,7 +3,7 @@ import { AuthCard } from "@/components/auth-card";
 import { requireRole } from "@/server/auth/session";
 import { ChangePasswordForm } from "./change-password-form";
 
-export const metadata: Metadata = { title: "Trocar senha | De Forma Fácil" };
+export const metadata: Metadata = { title: "Trocar senha | De Forma Rápida" };
 
 export default async function TrocarSenhaPage() {
   const user = await requireRole(["dono", "prestador"], { allowPendingPasswordChange: true });

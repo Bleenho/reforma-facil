@@ -1,4 +1,4 @@
-# Como desenvolver o De Forma Fácil com o Claude Code
+# Como desenvolver o De Forma Rápida com o Claude Code
 
 ## O que tem aqui
 | Arquivo | Para quê | Tipo |
