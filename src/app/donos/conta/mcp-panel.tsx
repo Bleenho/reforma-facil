@@ -16,7 +16,8 @@ export async function McpPanel({ userId }: { userId: string }) {
         <p className="text-muted-foreground">
           Nenhum aplicativo conectado. Para usar o painel pelo Claude: no claude.ai, abra
           Configurações → Conectores → Adicionar conector personalizado e cole o endereço{" "}
-          <span className="break-all font-mono text-foreground">{endereco}</span>.
+          <span className="break-all font-mono text-foreground">{endereco}</span>. No ChatGPT, use o
+          mesmo endereço em Aplicativos e conectores (modo desenvolvedor).
         </p>
       ) : (
         <>
