@@ -22,4 +22,12 @@ describe("cabeçalhos de segurança", () => {
     const convite = securityHeaders("production").find((r) => r.source === "/convite/:token*");
     expect(convite?.headers).toEqual([{ key: "Referrer-Policy", value: "no-referrer" }]);
   });
+
+  it("o service worker nunca fica em cache", () => {
+    const sw = securityHeaders("production").find((r) => r.source === "/sw.js");
+    expect(sw?.headers).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache, no-store, must-revalidate",
+    });
+  });
 });

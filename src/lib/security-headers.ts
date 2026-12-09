@@ -22,5 +22,13 @@ export function securityHeaders(nodeEnv: string | undefined): HeaderRule[] {
     { source: "/:path*", headers: base },
     { source: "/convite/:token*", headers: noReferrer },
     { source: "/redefinir-senha", headers: noReferrer },
+    // O navegador sempre confere se o service worker mudou (sem cache velho).
+    {
+      source: "/sw.js",
+      headers: [
+        { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+      ],
+    },
   ];
 }
