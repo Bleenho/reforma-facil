@@ -24,7 +24,22 @@ const serverEnvSchema = z.object({
       .regex(/^\d{12,13}$/, "só dígitos, com DDI e DDD (ex.: 5511999999999)")
       .optional(),
   ),
+  // Notificações no celular (Web Push). Gere com `npx web-push generate-vapid-keys`.
+  // Sem as três, as notificações ficam desligadas (o resto do app funciona).
+  VAPID_PUBLIC_KEY: emptyAsUnset(
+    z.string().regex(/^[A-Za-z0-9_-]{80,100}$/, "chave pública VAPID"),
+  ),
+  VAPID_PRIVATE_KEY: emptyAsUnset(
+    z.string().regex(/^[A-Za-z0-9_-]{40,50}$/, "chave privada VAPID"),
+  ),
+  VAPID_SUBJECT: emptyAsUnset(
+    z.string().regex(/^(mailto:\S+@\S+|https:\/\/\S+)$/, "mailto:email ou https://"),
+  ),
 });
+
+function emptyAsUnset<T extends z.ZodType>(schema: T) {
+  return z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+}
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 

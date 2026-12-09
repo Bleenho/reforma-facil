@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { getEmailSender } from "@/lib/email";
 import { getPrisma } from "@/lib/db/prisma";
 import { getServerEnv } from "@/lib/env";
+import { sendAvisoPush } from "./push";
 
 export type TipoAviso =
   | "pedido_novo"
@@ -74,16 +75,21 @@ export async function notify(avisos: NovoAviso[]): Promise<number[]> {
   for (const aviso of avisos) {
     try {
       let email = aviso.email !== false;
-      if (email && EMAIL_THROTTLED.has(aviso.tipo) && aviso.pedidoId) {
-        const recent = await prisma.aviso.count({
-          where: {
-            destinatarioId: aviso.destinatarioId,
-            pedidoId: aviso.pedidoId,
-            tipo: aviso.tipo,
-            emailEnviadoEm: { gt: new Date(Date.now() - EMAIL_THROTTLE_MS) },
-          },
-        });
-        email = recent === 0;
+      // A notificação no celular sai para todo aviso, com o mesmo limite de 10 min do e-mail.
+      let push = true;
+      if (EMAIL_THROTTLED.has(aviso.tipo) && aviso.pedidoId) {
+        const same = {
+          destinatarioId: aviso.destinatarioId,
+          pedidoId: aviso.pedidoId,
+          tipo: aviso.tipo,
+        };
+        const since = new Date(Date.now() - EMAIL_THROTTLE_MS);
+        if (email) {
+          email =
+            (await prisma.aviso.count({ where: { ...same, emailEnviadoEm: { gt: since } } })) === 0;
+        }
+        push =
+          (await prisma.aviso.count({ where: { ...same, pushEnviadoEm: { gt: since } } })) === 0;
       }
       const created = await prisma.aviso.create({
         data: {
@@ -98,6 +104,7 @@ export async function notify(avisos: NovoAviso[]): Promise<number[]> {
       });
       ids.push(created.id);
       if (email) await later(async () => void (await sendAvisoEmail(created.id)));
+      if (push) await later(async () => void (await sendAvisoPush(created.id)));
     } catch (error) {
       // Chave repetida: o aviso já existe (idempotente).
       if ((error as { code?: string }).code !== "P2002") throw error;

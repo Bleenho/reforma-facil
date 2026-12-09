@@ -38,4 +38,23 @@ describe("parseServerEnv", () => {
       );
     }
   });
+
+  it("VAPID: opcionais, vazio conta como não configurado e formato conferido", () => {
+    const base = { DATABASE_URL: "x" };
+    expect(parseServerEnv(base).VAPID_PUBLIC_KEY).toBeUndefined();
+    expect(parseServerEnv({ ...base, VAPID_PRIVATE_KEY: "" }).VAPID_PRIVATE_KEY).toBeUndefined();
+    const ok = parseServerEnv({
+      ...base,
+      VAPID_PUBLIC_KEY: "B".repeat(87),
+      VAPID_PRIVATE_KEY: "a".repeat(43),
+      VAPID_SUBJECT: "mailto:contato@exemplo.com",
+    });
+    expect(ok.VAPID_SUBJECT).toBe("mailto:contato@exemplo.com");
+    expect(() => parseServerEnv({ ...base, VAPID_SUBJECT: "contato@exemplo.com" })).toThrow(
+      /VAPID_SUBJECT/,
+    );
+    expect(() => parseServerEnv({ ...base, VAPID_PUBLIC_KEY: "curta" })).toThrow(
+      /VAPID_PUBLIC_KEY/,
+    );
+  });
 });
