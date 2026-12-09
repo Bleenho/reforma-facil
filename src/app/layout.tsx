@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   description:
     "A solução está a um clique. Peça orçamento de reforma, limpeza, frete e guincho para o seu imóvel.",
   applicationName: "De Forma Rápida",
+  // iPhone: abre como app quando adicionado à tela de início.
+  appleWebApp: { capable: true, title: "De Forma Rápida", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
