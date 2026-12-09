@@ -16,6 +16,7 @@ Todos os objetivos numa branch local, com commits de salvamento por objetivo. No
 | 9 Fechamento | feito |
 | 10 Comentários | feito |
 | MCP dos donos | feito (branch `feat/obj-11-mcp-donos`) |
+| 12 Aplicativo e notificações | feito (branch `feat/pwa-notificacoes`) |
 
 ## Para o dono configurar em produção (acumulado)
 - `BETTER_AUTH_SECRET` (aleatório, 32+ caracteres) e `BETTER_AUTH_URL` (`https://reformarapidabrasil.com.br`).
@@ -27,3 +28,4 @@ Todos os objetivos numa branch local, com commits de salvamento por objetivo. No
 - Opcionais: `MAGIC_LINK_MINUTES` (15), `TRUSTED_IP_HEADER` (x-real-ip), `SUPORTE_WHATSAPP` (número do suporte com DDI e DDD, só dígitos, ex.: 5511999999999; sem ele, o botão "Suporte" não aparece).
 - Tarefas diárias: `JOBS_SECRET` (aleatório, 32+ caracteres) e um agendamento diário no Dokploy: `curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" https://reformarapidabrasil.com.br/api/jobs/diarios`. Opcionais: `AVALIACAO_LEMBRETE_DIAS` (3), `COMISSAO_PERCENTUAL` (15).
 - MCP dos donos: nenhuma variável nova. Depois do deploy, **rodar o Migrate de novo** (cria as tabelas `oauth_*` e `acao_mcp`). `BETTER_AUTH_URL` precisa ser o domínio definitivo (`https://reformarapidabrasil.com.br`): o endereço do MCP é ele + `/api/mcp`. Como conectar: `docs/mcp-donos.md`.
+- Aplicativo e notificações: gerar as chaves com `npx web-push generate-vapid-keys` e configurar `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (`mailto:` + e-mail de contato). Sem elas o app funciona, mas sem notificações. Depois do deploy, **rodar o Migrate de novo** (tabela `push_inscricao` e coluna `aviso.push_enviado_em`). Testar num Android e num iPhone: instalar → abrir pelo ícone → Minha conta → Ativar → Enviar notificação de teste.

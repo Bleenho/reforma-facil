@@ -623,6 +623,32 @@ Donos podem ocultar comentários ofensivos.
 
 > Reaproveitar a tabela e o serviço de avisos do MIT 6.6 em vez de criar outra estrutura.
 
+### OBJETIVO 12 — Aplicativo e notificações no celular
+
+**Descrição:** O site funciona como aplicativo (instalado na tela de início, abre sem a barra do navegador) e manda notificação no celular para todo aviso. Prestador e cliente são convidados a instalar e ativar ao entrar; todos têm em Minha conta o lugar de ativar, desativar e testar.
+
+#### MIT 12.1 — Site instalável
+1. **Manifest, ícones e abertura do app** (MERGE, P)
+   - **Aceite:** `/manifest.webmanifest` com nome, `display: standalone`, `start_url: /app`, ícones 192, 512 e maskable; `/app` leva quem está logado para a sua área e os demais para a página inicial; a imagem Docker serve `public/` (ícones e `/sw.js`).
+2. **Service worker** (MERGE, P)
+   - **Aceite:** `/sw.js` sem cache; mostra a notificação com título, texto e ícone; ao tocar, abre ou foca o app no link do aviso, só para caminhos do próprio app; não guarda páginas em cache.
+
+#### MIT 12.2 — Notificações (Web Push)
+1. **Inscrições de aparelho no schema reforma_facil** (DEPLOY, P)
+   - **Aceite:** tabela `push_inscricao` (usuário, endpoint único, chaves, aparelho) e `aviso.push_enviado_em`, só em reforma_facil; apagar o usuário apaga as inscrições.
+2. **Notificação para todo aviso** (MERGE, M)
+   - **Aceite:** todo aviso criado por `notify()` vai para os aparelhos do destinatário e de mais ninguém, com o mesmo texto do sininho (nada a mais do cliente); vale o limite de 10 min dos avisos da negociação; `email: false` desliga só o e-mail; aparelho cancelado (404/410) é apagado; falha no push não derruba a ação; usuário desativado não recebe; sem `VAPID_*` nada é enviado e nada quebra.
+3. **Ativar, desativar e testar** (MERGE, M)
+   - **Aceite:** só com sessão (qualquer papel); dono da inscrição sempre da sessão; endpoint `https` validado com limite de tamanho; mesmo aparelho com outra pessoa logada passa a notificar essa pessoa; desativar só apaga a própria inscrição; no máximo 10 aparelhos por pessoa; teste com limite (5 em 10 min) e só para os aparelhos de quem pediu.
+
+#### MIT 12.3 — Convite e lugar de ativar
+1. **Cartão no Início do prestador e do cliente** (MERGE, M)
+   - **Aceite:** dois passos (instalar; ativar notificações) com a instrução certa para Android, iPhone e computador; no iPhone, ativar só depois de instalar; bloqueadas → como desbloquear; "Agora não" esconde por 7 dias neste aparelho; some quando os passos estão feitos.
+2. **Seção "Aplicativo e notificações" em Minha conta** (MERGE, P)
+   - **Aceite:** para prestador, cliente e dono; mostra o estado deste aparelho; botões ativar, desativar e "Enviar notificação de teste" com o resultado ("Enviamos para N aparelho(s). Chegou?").
+
+> Variáveis: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (gerar com `npx web-push generate-vapid-keys`).
+
 ---
 
 ## 6. Pontos em aberto (decidir antes ou durante a sessão)
