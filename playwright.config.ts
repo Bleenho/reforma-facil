@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 // Porta própria dos testes e2e, para não aproveitar outro app rodando na 3000.
@@ -10,6 +11,20 @@ export const E2E_DATABASE_URL =
   "postgresql://reforma:reforma@localhost:5440/reforma_e2e?schema=reforma_facil";
 export const E2E_MAILBOX_DIR = ".dev-emails-e2e";
 export const E2E_BASE_URL = `http://127.0.0.1:${PORT}`;
+
+// Chaves VAPID só para os e2e, geradas a cada execução (nunca gravadas em arquivo).
+function vapidKeys() {
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const pub = publicKey.export({ format: "jwk" });
+  const priv = privateKey.export({ format: "jwk" });
+  const raw = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(pub.x!, "base64url"),
+    Buffer.from(pub.y!, "base64url"),
+  ]);
+  return { publicKey: raw.toString("base64url"), privateKey: priv.d! };
+}
+const VAPID = vapidKeys();
 
 export default defineConfig({
   testDir: "./e2e",
@@ -53,6 +68,9 @@ export default defineConfig({
       R2_BUCKET: "",
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
+      VAPID_PUBLIC_KEY: VAPID.publicKey,
+      VAPID_PRIVATE_KEY: VAPID.privateKey,
+      VAPID_SUBJECT: "mailto:e2e@exemplo.com",
     },
   },
 });

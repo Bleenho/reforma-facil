@@ -4,8 +4,10 @@ import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
 import { LogoutButton } from "@/components/logout-button";
 import { ProfileCard } from "@/components/profile-card";
+import { NotificacoesCard } from "@/components/pwa/app-setup";
 import { Button } from "@/components/ui/button";
 import { formatPhone } from "@/lib/br";
+import { getPushPublicKey } from "@/lib/push";
 import { requireCliente } from "@/server/clientes/clientes";
 
 export const metadata: Metadata = { title: "Minha conta | De Forma Rápida" };
@@ -31,6 +33,7 @@ export default async function ClienteContaPage() {
         </Button>
         <LogoutButton className="h-11" />
       </ProfileCard>
+      <NotificacoesCard publicKey={getPushPublicKey()} userId={cliente.id} />
     </>
   );
 }

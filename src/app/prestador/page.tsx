@@ -1,7 +1,9 @@
 import { Bell, ClipboardList, Inbox } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/app-shell";
+import { AppSetupCard } from "@/components/pwa/app-setup";
 import { StatCard } from "@/components/stat-card";
+import { getPushPublicKey } from "@/lib/push";
 import { requireRole } from "@/server/auth/session";
 import { countUnread } from "@/server/avisos/avisos";
 import { filaDoPrestador, meusPedidosDoPrestador } from "@/server/pedidos/consultas";
@@ -20,6 +22,7 @@ export default async function PrestadorPage() {
   return (
     <>
       <PageHeader title={`Olá, ${user.name}`} description="Área do prestador." />
+      <AppSetupCard publicKey={getPushPublicKey()} userId={user.id} />
       <ul className="grid gap-3 sm:grid-cols-3">
         <li>
           <StatCard

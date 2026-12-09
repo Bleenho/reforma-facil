@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+// Carregado em toda tela: começa a ouvir o "pode instalar" do navegador desde o início.
+import "./install-prompt";
 
 /** Registra o service worker (notificações e app instalado). */
 export function RegisterServiceWorker() {

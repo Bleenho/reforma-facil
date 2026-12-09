@@ -4,8 +4,10 @@ import Link from "next/link";
 import { PageHeader } from "@/components/app-shell";
 import { EmptyState } from "@/components/empty-state";
 import { PedidoStatusBadge } from "@/components/pedido-status";
+import { AppSetupCard } from "@/components/pwa/app-setup";
 import { SegmentIcon } from "@/components/segment-icon";
 import { Button } from "@/components/ui/button";
+import { getPushPublicKey } from "@/lib/push";
 import { requireCliente } from "@/server/clientes/clientes";
 import { listPedidosDoCliente } from "@/server/pedidos/pedidos";
 
@@ -28,6 +30,7 @@ export default async function ClientePedidosPage() {
           </Button>
         }
       />
+      <AppSetupCard publicKey={getPushPublicKey()} userId={cliente.id} />
       {pedidos.length === 0 ? (
         <EmptyState icon={ClipboardList} title="Você ainda não pediu orçamento.">
           <Link href="/" className="font-medium text-brand underline underline-offset-4">
