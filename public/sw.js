@@ -7,8 +7,16 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 // Só endereços do próprio app ("/prestador/pedidos/1"), nunca de outro site.
+// Confere a origem já montada: "//x.com" e "/\x.com" viram outro site no navegador.
 function safePath(url) {
-  return typeof url === "string" && url.startsWith("/") && !url.startsWith("//") ? url : "/app";
+  if (typeof url !== "string" || !url.startsWith("/")) return "/app";
+  try {
+    const full = new URL(url, self.location.origin);
+    if (full.origin !== self.location.origin) return "/app";
+    return full.pathname + full.search + full.hash;
+  } catch {
+    return "/app";
+  }
 }
 
 self.addEventListener("push", (event) => {

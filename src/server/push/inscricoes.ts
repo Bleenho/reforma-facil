@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getPrisma } from "@/lib/db/prisma";
-import { getPushSender } from "@/lib/push";
+import { getPushSender, isPushServiceUrl } from "@/lib/push";
 import { sendPushToUser } from "@/server/avisos/push";
 import { consumeRateLimit } from "@/server/rate-limit";
 
@@ -18,7 +18,10 @@ const base64url = (max: number) =>
 
 /** O que o navegador devolve em pushManager.subscribe(), mais um resumo do aparelho. */
 export const inscricaoSchema = z.object({
-  endpoint: z.url({ protocol: /^https$/ }).max(1000),
+  endpoint: z
+    .url({ protocol: /^https$/ })
+    .max(1000)
+    .refine(isPushServiceUrl),
   keys: z.object({ p256dh: base64url(200), auth: base64url(100) }),
   aparelho: z.string().trim().max(60).optional(),
 });
@@ -28,7 +31,9 @@ export type Resultado<T = undefined> = { ok: true; data: T } | { ok: false; erro
 /**
  * Guarda o aparelho para o usuário da sessão. O endpoint é único: o mesmo
  * aparelho inscrito de novo só atualiza; se outra pessoa entrar no mesmo
- * aparelho, as notificações passam a ser dela.
+ * navegador (mesmo endpoint e mesmas chaves), as notificações passam a ser
+ * dela. Com chaves diferentes, não: quem só soubesse o endpoint de outra
+ * pessoa não consegue desviar as notificações dela.
  */
 export async function inscrever(userId: string, input: unknown): Promise<Resultado> {
   if (!getPushSender()) return { ok: false, error: "Notificações ainda não estão disponíveis." };
@@ -45,11 +50,21 @@ export async function inscrever(userId: string, input: unknown): Promise<Resulta
   }
   const { endpoint, keys, aparelho } = parsed.data;
   const prisma = getPrisma();
-  await prisma.pushInscricao.upsert({
-    where: { endpoint },
-    create: { userId, endpoint, p256dh: keys.p256dh, auth: keys.auth, aparelho: aparelho || null },
-    update: { userId, p256dh: keys.p256dh, auth: keys.auth, aparelho: aparelho || null },
+  const dados = { userId, p256dh: keys.p256dh, auth: keys.auth, aparelho: aparelho || null };
+  // Atualiza só se já é desta pessoa ou se as chaves conferem (decidido no banco).
+  const atualizada = await prisma.pushInscricao.updateMany({
+    where: { endpoint, OR: [{ userId }, { p256dh: keys.p256dh, auth: keys.auth }] },
+    data: dados,
   });
+  if (atualizada.count === 0) {
+    try {
+      await prisma.pushInscricao.create({ data: { ...dados, endpoint } });
+    } catch (error) {
+      // Endpoint já existe com outra pessoa e outras chaves: recusa.
+      if ((error as { code?: string }).code !== "P2002") throw error;
+      return { ok: false, error: "Não foi possível ativar neste aparelho." };
+    }
+  }
   const antigas = await prisma.pushInscricao.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },

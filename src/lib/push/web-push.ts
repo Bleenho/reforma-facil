@@ -1,4 +1,5 @@
 import { sendNotification, WebPushError } from "web-push";
+import { isPushServiceUrl } from "./hosts";
 import type { PushDestino, PushPayload, PushResult, PushSender } from "./types";
 
 type Vapid = { subject: string; publicKey: string; privateKey: string };
@@ -8,6 +9,8 @@ export class WebPushSender implements PushSender {
   constructor(private readonly vapid: Vapid) {}
 
   async send(destino: PushDestino, payload: PushPayload): Promise<PushResult> {
+    // Segunda barreira: nunca faz POST fora dos serviços de push (a inscrição sai).
+    if (!isPushServiceUrl(destino.endpoint)) return { status: "expirada" };
     try {
       await sendNotification(
         { endpoint: destino.endpoint, keys: { p256dh: destino.p256dh, auth: destino.auth } },

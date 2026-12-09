@@ -83,4 +83,12 @@ describe("WebPushSender", () => {
     expect(String(req.headers.Authorization)).toMatch(/^vapid t=.+, k=/);
     expect(Buffer.from(req.body as Buffer).toString("latin1")).not.toContain("Moema");
   });
+
+  it("nunca faz POST fora dos serviços de push (a inscrição é descartada)", async () => {
+    const destino = { ...aparelho(), endpoint: "https://10.0.0.5/push" };
+    expect(await new WebPushSender(vapid()).send(destino, payload)).toEqual({
+      status: "expirada",
+    });
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
 });

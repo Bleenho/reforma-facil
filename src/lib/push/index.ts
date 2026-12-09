@@ -5,6 +5,7 @@ import { WebPushSender } from "./web-push";
 
 export type { PushDestino, PushPayload, PushResult, PushSender } from "./types";
 export { FakePushSender } from "./fake";
+export { isPushServiceUrl } from "./hosts";
 
 let sender: PushSender | null | undefined;
 

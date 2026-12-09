@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seedSegmentos } from "../src/server/seed/segmentos";
 import {
   createClienteComPedido,
+  createUser,
   e2eDb,
   loginAs,
   loginClienteByLink,
@@ -54,6 +55,11 @@ test("prestador vê o convite para instalar e ativar; 'Agora não' esconde", asy
   await expect(page.getByRole("heading", { name: /Olá/ })).toBeVisible();
   await expect(page.getByTestId("convite-app")).toHaveCount(0);
 
+  // Passados os 7 dias, o convite volta (ainda falta instalar e ativar).
+  await page.evaluate(() => localStorage.setItem("dfr-app-convite-ate", String(Date.now() - 1)));
+  await page.reload();
+  await expect(page.getByTestId("convite-app")).toBeVisible();
+
   // Em Minha conta o lugar de ativar e testar continua lá.
   await page.goto("/prestador/conta");
   const conta = page.getByTestId("notificacoes-conta");
@@ -78,4 +84,12 @@ test("o app instalado abre na área de quem está logado", async ({ page }) => {
   await loginAs(page, "pintor@exemplo.com", "senha-certa-123");
   await page.goto("/app");
   await expect(page).toHaveURL(/\/prestador$/);
+});
+
+test("dono tem a seção de notificações em Minha conta, sem convite", async ({ page }) => {
+  await createUser({ email: "dono@exemplo.com", password: "senha-certa-123", role: "dono" });
+  await loginAs(page, "dono@exemplo.com", "senha-certa-123");
+  await expect(page.getByTestId("convite-app")).toHaveCount(0);
+  await page.goto("/donos/conta");
+  await expect(page.getByTestId("notificacoes-conta")).toContainText("Aplicativo e notificações");
 });

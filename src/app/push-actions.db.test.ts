@@ -9,6 +9,7 @@ import { FakePushSender, setPushSenderForTests } from "@/lib/push";
 import { MAX_APARELHOS } from "@/server/push/inscricoes";
 import { createClientUser, createPasswordUser, resetDatabase } from "@/test/db";
 import { redirectOf, setSessionUser } from "@/test/session-state";
+import { logoutAction } from "./sair/actions";
 import { cancelarPushAction, inscreverPushAction, testarPushAction } from "./push-actions";
 
 const aparelho = (n: number | string = 1) => ({
@@ -151,5 +152,63 @@ describe("ações de notificação do aparelho", () => {
       ok: false,
       error: "Notificações ainda não estão disponíveis.",
     });
+  });
+
+  it("só aceita os serviços de push dos navegadores (nada de rede interna ou outro site)", async () => {
+    setSessionUser(ids.prestador);
+    for (const endpoint of [
+      "https://172.17.0.1/push",
+      "https://localhost/push",
+      "https://evil.com/fcm.googleapis.com",
+      "https://fcm.googleapis.com.evil.com/x",
+      "https://fcm.googleapis.com:8443/fcm/send/x",
+      "https://user:senha@fcm.googleapis.com/fcm/send/x",
+    ]) {
+      expect((await inscreverPushAction({ ...aparelho(), endpoint })).ok, endpoint).toBe(false);
+    }
+    for (const endpoint of [
+      "https://fcm.googleapis.com/fcm/send/abc",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      "https://wns2-par02p.notify.windows.com/w/?token=abc",
+      "https://web.push.apple.com/abc",
+    ]) {
+      expect((await inscreverPushAction({ ...aparelho(), endpoint })).ok, endpoint).toBe(true);
+    }
+  });
+
+  it("quem só sabe o endpoint de outra pessoa (sem as chaves dela) não desvia as notificações", async () => {
+    setSessionUser(ids.prestador);
+    await inscreverPushAction(aparelho());
+    setSessionUser(ids.cliente);
+    const outrasChaves = { ...aparelho(), keys: { p256dh: "AAAAAAAAAAAA", auth: "BBBBBBBBBBBB" } };
+    expect((await inscreverPushAction(outrasChaves)).ok).toBe(false);
+    const row = await getPrisma().pushInscricao.findFirstOrThrow();
+    expect(row.userId).toBe(ids.prestador);
+    expect(row.p256dh).toBe(aparelho().keys.p256dh);
+  });
+
+  it("ao sair, este aparelho para de receber as notificações de quem saiu", async () => {
+    setSessionUser(ids.prestador);
+    await inscreverPushAction(aparelho("meu"));
+    setSessionUser(ids.cliente);
+    await inscreverPushAction(aparelho("do-cliente"));
+
+    setSessionUser(ids.prestador);
+    const fd = new FormData();
+    fd.set("pushEndpoint", aparelho("do-cliente").endpoint); // de outra pessoa: não apaga
+    expect(await redirectOf(() => logoutAction(fd))).toBe("/entrar");
+    expect(await getPrisma().pushInscricao.count()).toBe(2);
+
+    fd.set("pushEndpoint", aparelho("meu").endpoint);
+    await redirectOf(() => logoutAction(fd));
+    const restantes = await getPrisma().pushInscricao.findMany();
+    expect(restantes.map((r) => r.userId)).toEqual([ids.cliente]);
+  });
+
+  it("apagar o usuário apaga as inscrições dele", async () => {
+    setSessionUser(ids.prestador);
+    await inscreverPushAction(aparelho());
+    await getPrisma().user.delete({ where: { id: ids.prestador } });
+    expect(await getPrisma().pushInscricao.count()).toBe(0);
   });
 });
