@@ -61,6 +61,7 @@ model User {
   oauthAccessTokens   OauthAccessToken[]
   oauthConsents       OauthConsent[]
   acoesMcp            AcaoMcp[]
+  pushInscricoes      PushInscricao[]
 
   @@map("usuario")
   @@schema("reforma_facil")
@@ -477,10 +478,31 @@ model Aviso {
   lidaEm         DateTime?        @map("lida_em")
   emailEnviadoEm DateTime?        @map("email_enviado_em")
   emailErro      String?          @map("email_erro")
+  /// Quando a notificação no celular saiu (para o limite de 10 min, igual ao e-mail).
+  pushEnviadoEm  DateTime?        @map("push_enviado_em")
   createdAt      DateTime         @default(now()) @map("created_at")
 
   @@index([destinatarioId, lidaEm, createdAt])
   @@map("aviso")
+  @@schema("reforma_facil")
+}
+
+/// Aparelho (navegador/app instalado) que aceitou receber notificações.
+model PushInscricao {
+  id        Int       @id @default(autoincrement())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Endereço do serviço de push do navegador: único por aparelho.
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  /// Resumo curto, ex.: "Android · Chrome".
+  aparelho  String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  usadaEm   DateTime? @map("usada_em")
+
+  @@index([userId])
+  @@map("push_inscricao")
   @@schema("reforma_facil")
 }
 
