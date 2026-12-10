@@ -181,6 +181,7 @@ async function fecharNegocio(
     data: Date;
     autorId: string;
     from: ("orcado" | "em_negociacao")[];
+    now: Date;
   },
 ) {
   // Validade checada no próprio UPDATE (sem janela entre a leitura e a gravação).
@@ -188,7 +189,7 @@ async function fecharNegocio(
     where: {
       id: args.orcamentoId,
       situacao: { in: ["enviado", "em_negociacao"] },
-      validoAte: { gte: new Date() },
+      validoAte: { gte: args.now },
     },
     data: { situacao: "aceito" },
   });
@@ -286,6 +287,7 @@ export async function aceitarOrcamento(
       data,
       autorId: user.id,
       from: ["orcado", "em_negociacao"],
+      now,
     });
   });
   if (!done) return fail("O pedido mudou. Atualize a página.");
@@ -439,6 +441,7 @@ export async function responderContraproposta(
       data,
       autorId: user.id,
       from: ["em_negociacao"],
+      now,
     });
   });
   if (!done) return fail("O pedido mudou. Atualize a página.");
