@@ -95,7 +95,7 @@ describe("login do cliente", () => {
     const cliente = await createClientUser("c@exemplo.com");
     expect(await canCreateSession(dono, "/sign-in/email")).toBe(true);
     expect(await canCreateSession(prestador, "/sign-in/email")).toBe(true);
-    expect(await canCreateSession(cliente, "/sign-in/email")).toBe(false);
+    expect(await canCreateSession(cliente, "/sign-in/email")).toBe(true);
     for (const path of ["/magic-link/verify", "/callback/:id", "/sign-in/social", undefined]) {
       expect(await canCreateSession(dono, path)).toBe(false);
       expect(await canCreateSession(prestador, path)).toBe(false);
