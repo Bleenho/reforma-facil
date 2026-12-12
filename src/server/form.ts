@@ -1,10 +1,10 @@
 /** Estado devolvido pelas server actions de formulário. */
-export type FormState = { error: string | null; ok?: boolean; at?: number };
+export type FormState = { error: string | null; ok?: boolean; at?: number; aviso?: string };
 
 export const initialFormState: FormState = { error: null };
 
-export function successState(): FormState {
-  return { error: null, ok: true, at: Date.now() };
+export function successState(aviso?: string | null): FormState {
+  return { error: null, ok: true, at: Date.now(), ...(aviso ? { aviso } : {}) };
 }
 
 export function str(formData: FormData, name: string, max = 5000): string {

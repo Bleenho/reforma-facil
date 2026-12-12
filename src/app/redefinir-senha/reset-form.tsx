@@ -16,7 +16,9 @@ export function ResetForm({ token }: { token: string }) {
       <div className="grid gap-4">
         <FormMessage success="Senha criada. Agora entre com a nova senha." />
         <Button asChild className="h-11 text-base">
-          <Link href="/entrar">Ir para o login</Link>
+          <Link href={state.role === "cliente" ? "/cliente/entrar" : "/entrar"}>
+            Ir para o login
+          </Link>
         </Button>
       </div>
     );

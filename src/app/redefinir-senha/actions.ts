@@ -2,7 +2,7 @@
 
 import { resetPassword } from "@/server/auth/password-reset";
 
-export type ResetState = { error: string | null; done: boolean };
+export type ResetState = { error: string | null; done: boolean; role?: string };
 
 export async function resetPasswordAction(
   _prev: ResetState,
@@ -12,5 +12,7 @@ export async function resetPasswordAction(
     newPassword: String(formData.get("newPassword") ?? ""),
     confirmPassword: String(formData.get("confirmPassword") ?? ""),
   });
-  return result.ok ? { error: null, done: true } : { error: result.error, done: false };
+  return result.ok
+    ? { error: null, done: true, role: result.role }
+    : { error: result.error, done: false };
 }

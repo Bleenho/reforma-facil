@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FakeEmailSender, setEmailSenderForTests } from "@/lib/email";
 import { getPrisma } from "@/lib/db/prisma";
 import { saveClientePerfil } from "@/server/clientes/clientes";
-import { createClientUser, createPasswordUser, resetDatabase } from "@/test/db";
+import { createClientUser, createPasswordUser, ipHeaders, resetDatabase } from "@/test/db";
+import { loginWithPassword } from "./login";
+import { createPasswordResetToken } from "./password-reset";
+import { createEmailConfirmationToken } from "./email-confirmation";
 import { canCreateSession, getAuth } from "./auth";
 import {
   MAGIC_LINK_SENT,
@@ -143,5 +146,55 @@ describe("login do cliente", () => {
     expect((await saveClientePerfil(dono, { nome: "Dono", telefone: "11987654321" })).ok).toBe(
       false,
     );
+  });
+
+  it("link mágico numa conta não confirmada com senha derruba a senha, as sessões e os links pendentes", async () => {
+    // Alguém cadastrou o e-mail de outra pessoa com uma senha dele.
+    const id = await createPasswordUser({
+      email: "vitima@exemplo.com",
+      password: "senha-do-intruso-1",
+      role: "cliente",
+    });
+    await getPrisma().user.update({ where: { id }, data: { emailVerified: false } });
+    expect(
+      (
+        await loginWithPassword(
+          { email: "vitima@exemplo.com", password: "senha-do-intruso-1" },
+          ipHeaders(),
+        )
+      ).ok,
+    ).toBe(true);
+    await createPasswordResetToken(id);
+    await createEmailConfirmationToken(id);
+
+    // O dono do e-mail entra pelo link mágico.
+    await getAuth().api.signInMagicLink({
+      body: { email: "vitima@exemplo.com", callbackURL: "/cliente" },
+      headers: new Headers(),
+    });
+    const token = new URL(mail.sent.at(-1)!.text.match(/https?:\/\/\S+/)![0]).searchParams.get(
+      "token",
+    )!;
+    await getAuth().api.magicLinkVerify({
+      query: { token, callbackURL: "/cliente" },
+      headers: new Headers(),
+      asResponse: true,
+    });
+
+    const user = await getPrisma().user.findUniqueOrThrow({ where: { id } });
+    expect(user.emailVerified).toBe(true);
+    expect(await getPrisma().account.count({ where: { userId: id } })).toBe(0);
+    expect(await getPrisma().passwordResetToken.count({ where: { userId: id } })).toBe(0);
+    expect(await getPrisma().confirmacaoEmail.count({ where: { userId: id } })).toBe(0);
+    // Só a sessão nova do dono do e-mail sobrou.
+    expect(await getPrisma().session.count({ where: { userId: id } })).toBe(1);
+    expect(
+      (
+        await loginWithPassword(
+          { email: "vitima@exemplo.com", password: "senha-do-intruso-1" },
+          ipHeaders("5.5.5.5"),
+        )
+      ).ok,
+    ).toBe(false);
   });
 });

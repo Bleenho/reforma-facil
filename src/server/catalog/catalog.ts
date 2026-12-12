@@ -188,6 +188,19 @@ export async function setSegmentoAtivo(id: number, ativo: boolean): Promise<Resu
   return updated.count === 1 ? ok(undefined) : fail(NAO_ENCONTRADO);
 }
 
+/**
+ * Os donos decidem se, neste segmento, a parcela só é liberada depois do cliente
+ * aprovar a etapa da obra. Vale para os negócios novos: cada negócio guarda o
+ * valor do momento em que fechou.
+ */
+export async function setSegmentoExigeAprovacaoEtapa(id: number, exige: boolean): Promise<Result> {
+  const updated = await getPrisma().segmento.updateMany({
+    where: { id },
+    data: { exigeAprovacaoEtapa: exige },
+  });
+  return updated.count === 1 ? ok(undefined) : fail(NAO_ENCONTRADO);
+}
+
 // ---------------------------- Subsegmentos ----------------------------
 
 export async function createSubsegmento(
