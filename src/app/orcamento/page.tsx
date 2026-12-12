@@ -5,10 +5,14 @@ import { EmptyState } from "@/components/empty-state";
 import { SegmentIcon } from "@/components/segment-icon";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { ConfirmarEmailBanner } from "@/components/confirmar-email-banner";
+import { precisaConfirmarEmail } from "@/server/auth/email-confirmation";
 import { getSessionUser } from "@/server/auth/session";
 import { findActiveSubsegmentoBySlug, listActivePerguntas } from "@/server/catalog/catalog";
 import { requireCliente } from "@/server/clientes/clientes";
+import { findRascunho, listFotosRascunho, RASCUNHO_COOKIE } from "@/server/pedidos/rascunhos";
 import { listCidadesAtendidas } from "@/server/prestadores/prestadores";
 import { OrcamentoForm } from "./orcamento-form";
 
@@ -27,23 +31,32 @@ export default async function OrcamentoPage({
   const sub = await findActiveSubsegmentoBySlug(segmento, subsegmento);
   if (!sub) notFound();
 
-  // Sem login: entra e volta para cá. Com login de cliente sem cadastro: cadastro e volta.
-  if (!(await getSessionUser())) redirect(`/cliente/entrar?next=${encodeURIComponent(here)}`);
-  await requireCliente(here);
+  // Sem login o formulário abre normalmente (a conta é criada na última etapa).
+  // Dono e prestador não pedem orçamento. Cliente logado sem cadastro: cadastro e volta.
+  const user = await getSessionUser();
+  if (user && user.role !== "cliente") redirect("/acesso-negado");
+  const cliente = user ? await requireCliente(here) : null;
+  const confirmar = cliente ? await precisaConfirmarEmail(cliente.id) : false;
 
-  const [perguntas, cidades] = await Promise.all([
+  const token = (await cookies()).get(RASCUNHO_COOKIE)?.value ?? null;
+  const rascunho = await findRascunho(token);
+  const [perguntas, cidades, fotos] = await Promise.all([
     listActivePerguntas(sub.id),
     listCidadesAtendidas(),
+    rascunho ? listFotosRascunho(rascunho.id) : Promise.resolve([]),
   ]);
 
   return (
     <div className="min-h-dvh">
       <SiteHeader>
         <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-4">
-          <Link href="/cliente">Meus pedidos</Link>
+          <Link href={cliente ? "/cliente" : `/cliente/entrar?next=${encodeURIComponent(here)}`}>
+            {cliente ? "Meus pedidos" : "Entrar"}
+          </Link>
         </Button>
       </SiteHeader>
       <main className="mx-auto grid max-w-2xl grid-cols-1 gap-5 px-4 pt-5 pb-6">
+        {cliente && confirmar ? <ConfirmarEmailBanner email={cliente.email} /> : null}
         <Link
           href="/"
           className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
@@ -64,7 +77,14 @@ export default async function OrcamentoPage({
             title="Ainda não temos prestadores atendendo. Volte em breve!"
           />
         ) : (
-          <OrcamentoForm subsegmentoId={sub.id} perguntas={perguntas} cidades={cidades} />
+          <OrcamentoForm
+            subsegmentoId={sub.id}
+            perguntas={perguntas}
+            cidades={cidades}
+            logado={Boolean(cliente)}
+            voltarPara={here}
+            fotosIniciais={fotos.map((f) => f.id)}
+          />
         )}
         <p className="text-center text-sm text-muted-foreground">
           Sua cidade não está na lista? Ainda não atendemos aí, mas logo chegamos.

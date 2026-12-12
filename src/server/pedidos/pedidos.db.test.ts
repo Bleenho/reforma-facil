@@ -5,7 +5,8 @@ import { createPergunta } from "@/server/catalog/catalog";
 import { MemoryStorage, setStorageForTests } from "@/server/storage/storage";
 import { resetDatabase } from "@/test/db";
 import { createCliente, sampleJpeg, setupMarketplace } from "@/test/fixtures";
-import { addFotoPedido, createPedido, MAX_FOTOS } from "./pedidos";
+import { addFotoPedido, createPedido, criarPedidoTx, MAX_FOTOS, validarPedido } from "./pedidos";
+import { addFotoRascunho, createRascunho } from "./rascunhos";
 
 describe("pedido de orçamento", () => {
   let m: Awaited<ReturnType<typeof setupMarketplace>>;
@@ -142,5 +143,37 @@ describe("pedido de orçamento", () => {
     expect(results.filter((r) => r.ok)).toHaveLength(MAX_FOTOS);
     expect(await getPrisma().pedidoFoto.count({ where: { pedidoId: id } })).toBe(MAX_FOTOS);
     expect(storage.objects.size).toBe(MAX_FOTOS);
+  });
+
+  it("anexa as fotos do rascunho ao pedido e apaga o rascunho", async () => {
+    const rascunho = await createRascunho();
+    for (let i = 0; i < 2; i++) {
+      const r = await addFotoRascunho(rascunho.id, await sampleJpeg(200, 200));
+      if (!r.ok) throw new Error(r.error);
+    }
+    const chaves = (await getPrisma().rascunhoFoto.findMany()).map((f) => f.chave).sort();
+    const result = await createPedido(cliente, valid(), { rascunhoId: rascunho.id });
+    if (!result.ok) throw new Error(result.error);
+    const fotos = await getPrisma().pedidoFoto.findMany({ where: { pedidoId: result.data.id } });
+    expect(fotos.map((f) => f.chave).sort()).toEqual(chaves);
+    expect(fotos.every((f) => f.etapa === "pedido")).toBe(true);
+    expect(await getPrisma().rascunhoPedido.count()).toBe(0);
+    expect(await getPrisma().rascunhoFoto.count()).toBe(0);
+  });
+
+  it("criarPedidoTx desfaz tudo se a transação falhar depois", async () => {
+    const rascunho = await createRascunho();
+    await addFotoRascunho(rascunho.id, await sampleJpeg(200, 200));
+    const dados = await validarPedido(valid());
+    if (!dados.ok) throw new Error(dados.error);
+    await expect(
+      getPrisma().$transaction(async (tx) => {
+        await criarPedidoTx(tx, cliente, dados.data, rascunho.id);
+        throw new Error("falha forçada");
+      }),
+    ).rejects.toThrow("falha forçada");
+    expect(await getPrisma().pedidoOrcamento.count()).toBe(0);
+    expect(await getPrisma().pedidoFoto.count()).toBe(0);
+    expect(await getPrisma().rascunhoFoto.count()).toBe(1);
   });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import type { TipoResposta } from "@/generated/prisma/enums";
 import { getPrisma } from "@/lib/db/prisma";
 import { consumeRateLimit } from "@/server/rate-limit";
@@ -64,21 +65,25 @@ function checkAnswer(
   }
 }
 
+export type PedidoValidado = {
+  subsegmentoId: number;
+  cidadeId: number;
+  bairro: string;
+  descricao: string;
+  prazo: (typeof PRAZOS)[number];
+  respostas: { perguntaId: number; valor: string }[];
+};
+
 /**
- * Cria o pedido do cliente logado (id sempre da sessão). Valida subsegmento e
- * cidade, e as respostas contra as perguntas ativas daquele subsegmento.
+ * Valida subsegmento e cidade, e as respostas contra as perguntas ativas
+ * daquele subsegmento. Não grava nada: serve ao pedido do cliente logado e ao
+ * cadastro com pedido (que valida antes de criar a conta).
  */
-export async function createPedido(
-  clienteId: string,
-  input: PedidoInput,
-): Promise<Result<{ id: number }>> {
+export async function validarPedido(input: PedidoInput): Promise<Result<PedidoValidado>> {
   const parsed = pedidoInput.safeParse(input);
   if (!parsed.success) return zodError(parsed.error);
   const data = parsed.data;
   const prisma = getPrisma();
-  if (!(await consumeRateLimit(`pedido:user:${clienteId}`, PEDIDOS_POR_HORA, 60 * 60 * 1000))) {
-    return fail("Você fez muitos pedidos em pouco tempo. Espere um pouco e tente de novo.");
-  }
 
   const [sub, cidade, perguntas] = await Promise.all([
     prisma.subsegmento.findFirst({
@@ -104,20 +109,81 @@ export async function createPedido(
     if ("error" in checked) return fail(checked.error);
     if (checked.value !== null) respostas.push({ perguntaId: pergunta.id, valor: checked.value });
   }
+  return ok({
+    subsegmentoId: data.subsegmentoId,
+    cidadeId: data.cidadeId,
+    bairro: data.bairro,
+    descricao: data.descricao,
+    prazo: data.prazo,
+    respostas,
+  });
+}
 
-  const pedido = await prisma.pedidoOrcamento.create({
+/**
+ * Cria o pedido (com respostas e histórico) dentro de uma transação de quem
+ * chama. Se houver rascunho, move as fotos dele para o pedido (até ${MAX_FOTOS})
+ * e apaga o rascunho. Avisar os prestadores só DEPOIS do commit.
+ */
+export async function criarPedidoTx(
+  tx: Prisma.TransactionClient,
+  clienteId: string,
+  dados: PedidoValidado,
+  rascunhoId?: string | null,
+): Promise<{ id: number }> {
+  const pedido = await tx.pedidoOrcamento.create({
     data: {
       clienteId,
-      subsegmentoId: data.subsegmentoId,
-      cidadeId: data.cidadeId,
-      bairro: data.bairro,
-      descricao: data.descricao,
-      prazo: data.prazo,
-      respostas: { create: respostas },
+      subsegmentoId: dados.subsegmentoId,
+      cidadeId: dados.cidadeId,
+      bairro: dados.bairro,
+      descricao: dados.descricao,
+      prazo: dados.prazo,
+      respostas: { create: dados.respostas },
       historico: { create: { de: null, para: "aberto", autorId: clienteId } },
     },
     select: { id: true },
   });
+  if (rascunhoId) {
+    const fotos = await tx.rascunhoFoto.findMany({
+      where: { rascunhoId },
+      orderBy: { id: "asc" },
+      take: MAX_FOTOS,
+    });
+    if (fotos.length > 0) {
+      await tx.pedidoFoto.createMany({
+        data: fotos.map((f) => ({
+          pedidoId: pedido.id,
+          chave: f.chave,
+          etapa: "pedido" as const,
+          contentType: f.contentType,
+          tamanho: f.tamanho,
+        })),
+      });
+    }
+    // As fotos que passaram do limite (não deve acontecer) ficam órfãs no rascunho vencido.
+    await tx.rascunhoFoto.deleteMany({ where: { rascunhoId, id: { in: fotos.map((f) => f.id) } } });
+    await tx.rascunhoPedido.deleteMany({ where: { id: rascunhoId } });
+  }
+  return pedido;
+}
+
+/**
+ * Cria o pedido do cliente logado (id sempre da sessão), com as fotos do
+ * rascunho do navegador, se houver.
+ */
+export async function createPedido(
+  clienteId: string,
+  input: PedidoInput,
+  options: { rascunhoId?: string | null } = {},
+): Promise<Result<{ id: number }>> {
+  const parsed = await validarPedido(input);
+  if (!parsed.ok) return parsed;
+  if (!(await consumeRateLimit(`pedido:user:${clienteId}`, PEDIDOS_POR_HORA, 60 * 60 * 1000))) {
+    return fail("Você fez muitos pedidos em pouco tempo. Espere um pouco e tente de novo.");
+  }
+  const pedido = await getPrisma().$transaction((tx) =>
+    criarPedidoTx(tx, clienteId, parsed.data, options.rascunhoId),
+  );
   await notifyPrestadoresPedidoNovo(pedido.id);
   return ok(pedido);
 }

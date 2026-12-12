@@ -4,6 +4,7 @@ vi.mock("@/server/avaliacoes/avaliacoes", () => ({
   enviarLembretesAvaliacao: vi.fn(async () => 2),
 }));
 vi.mock("@/server/avisos/avisos", () => ({ retryFailedEmails: vi.fn(async () => 1) }));
+vi.mock("@/server/pedidos/rascunhos", () => ({ limparRascunhosVencidos: vi.fn(async () => 3) }));
 
 import { POST } from "./route";
 
@@ -31,6 +32,6 @@ describe("tarefas diárias", () => {
     expect((await call("Bearer errado")).status).toBe(401);
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ lembretes: 2, emailsReenviados: 1 });
+    expect(await res.json()).toEqual({ lembretes: 2, emailsReenviados: 1, rascunhosApagados: 3 });
   });
 });

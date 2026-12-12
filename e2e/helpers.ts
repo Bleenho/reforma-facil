@@ -30,7 +30,7 @@ export async function resetE2eDatabase() {
 export async function createUser(options: {
   email: string;
   password: string;
-  role?: "dono" | "prestador";
+  role?: "dono" | "prestador" | "cliente";
   name?: string;
   mustChangePassword?: boolean;
 }) {

@@ -6,6 +6,8 @@ vi.mock("@/server/auth/auth", () => import("@/test/next-mocks").then((m) => m.au
 
 import { createClientUser, createPasswordUser, resetDatabase } from "@/test/db";
 import { redirectOf, setSessionUser } from "@/test/session-state";
+import ClienteConta from "./cliente/(area)/conta/page";
+import TrocarSenha from "./trocar-senha/page";
 import DonosComentarios from "./donos/comentarios/page";
 import DonoPrestador from "./donos/prestadores/[id]/page";
 import PerfilPrestador from "./perfil/prestador/[id]/page";
@@ -77,5 +79,22 @@ describe("acesso às telas (checado no servidor)", () => {
         }),
       ),
     ).toBe("/cliente/entrar");
+  });
+
+  it("conta do cliente (criar ou trocar senha): sem sessão vai ao login do cliente; dono e prestador são negados", async () => {
+    const render = () => ClienteConta({ searchParams: Promise.resolve({}) });
+    setSessionUser(null);
+    expect(await redirectOf(render)).toBe("/cliente/entrar");
+    for (const who of ["dono", "prestador"]) {
+      setSessionUser(ids[who]!);
+      expect(await redirectOf(render)).toBe("/acesso-negado");
+    }
+  });
+
+  it("trocar senha: sem sessão vai ao login; cliente com sessão é aceito (sem redirecionar)", async () => {
+    setSessionUser(null);
+    expect(await redirectOf(() => TrocarSenha())).toBe("/entrar");
+    setSessionUser(ids.cliente!);
+    expect(await redirectOf(() => TrocarSenha())).toBeNull();
   });
 });
