@@ -18,9 +18,15 @@ const SENHA = "senha-do-cliente-1";
 describe("conta e pedido criados juntos", () => {
   let m: Awaited<ReturnType<typeof setupMarketplace>>;
   let mail: FakeEmailSender;
+  let usuariosBase: number;
+  let contasBase: number;
+  let perfisBase: number;
   beforeEach(async () => {
     await resetDatabase();
     m = await setupMarketplace();
+    usuariosBase = await getPrisma().user.count();
+    contasBase = await getPrisma().account.count();
+    perfisBase = await getPrisma().clientePerfil.count();
     mail = new FakeEmailSender();
     setEmailSenderForTests(mail);
     setStorageForTests(new MemoryStorage());
@@ -90,8 +96,8 @@ describe("conta e pedido criados juntos", () => {
     expect(result).toEqual({ ok: false, error: EMAIL_JA_CADASTRADO });
     expect(JSON.stringify(result)).not.toContain("Fulana");
     expect(await getPrisma().pedidoOrcamento.count()).toBe(0);
-    expect(await getPrisma().user.count()).toBe(1);
-    expect(await getPrisma().account.count()).toBe(0);
+    expect(await getPrisma().user.count()).toBe(usuariosBase + 1);
+    expect(await getPrisma().account.count()).toBe(contasBase);
   });
 
   it("dois cadastros ao mesmo tempo com o mesmo e-mail: só um vale", async () => {
@@ -114,10 +120,10 @@ describe("conta e pedido criados juntos", () => {
       "falha forçada",
     );
     spy.mockRestore();
-    expect(await getPrisma().user.count()).toBe(0);
-    expect(await getPrisma().clientePerfil.count()).toBe(0);
+    expect(await getPrisma().user.count()).toBe(usuariosBase);
+    expect(await getPrisma().clientePerfil.count()).toBe(perfisBase);
     expect(await getPrisma().pedidoOrcamento.count()).toBe(0);
-    expect(await getPrisma().account.count()).toBe(0);
+    expect(await getPrisma().account.count()).toBe(contasBase);
   });
 
   it("valida nome, telefone, e-mail, senha e pedido antes de criar qualquer coisa", async () => {
@@ -133,7 +139,7 @@ describe("conta e pedido criados juntos", () => {
     expect((await cadastrarClienteComPedido(conta(), { ...pedido(), bairro: "" }, opts())).ok).toBe(
       false,
     );
-    expect(await getPrisma().user.count()).toBe(0);
+    expect(await getPrisma().user.count()).toBe(usuariosBase);
   });
 
   it("limita contas novas por IP por hora", async () => {
