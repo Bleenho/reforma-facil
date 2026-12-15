@@ -113,9 +113,10 @@ test("plano de pagamento: prestador monta Entrada + restante, cliente vê antes 
   await neg.getByLabel("Data 1").fill(dateIn(5));
   await neg.getByLabel("Modelo").selectOption("entrada_restante");
   await expect(neg.getByTestId("plano-resumo")).toContainText("nada sobra nem falta");
-  // Ajusta a entrada para R$ 400,00: o restante da conclusão passa a ser conferido na tela.
+  // O modelo pronto sugere 30% de entrada (R$ 300,00 + R$ 700,00). Com a entrada em
+  // R$ 400,00 a soma passa do total, e a tela avisa; ajustando a conclusão, fecha.
   await neg.locator("#plano-v-0").fill("400,00");
-  await expect(neg.getByTestId("plano-resumo")).toContainText("Falta distribuir");
+  await expect(neg.getByTestId("plano-resumo")).toContainText("Passou R$ 100,00");
   await neg.locator("#plano-v-1").fill("600,00");
   await expect(neg.getByTestId("plano-resumo")).toContainText("nada sobra nem falta");
   await neg.getByRole("button", { name: "Enviar orçamento" }).click();
