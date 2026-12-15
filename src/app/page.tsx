@@ -70,13 +70,13 @@ export default async function Home() {
     <div className="min-h-dvh">
       <SiteHeader>
         {user ? (
-          <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-4">
+          <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-3 sm:px-4">
             <Link href={homeFor(user)}>
               {user.role === "cliente" ? "Meus pedidos" : "Minha área"}
             </Link>
           </Button>
         ) : (
-          <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-4">
+          <Button asChild size="sm" variant="outline" className="h-11 rounded-full px-3 sm:px-4">
             <Link href="/cliente/entrar">Entrar</Link>
           </Button>
         )}

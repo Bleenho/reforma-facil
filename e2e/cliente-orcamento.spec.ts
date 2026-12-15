@@ -109,6 +109,9 @@ test("Já tenho conta: entra com e-mail e senha e volta ao formulário com o pre
   await expect(page.getByLabel("O que você precisa?")).toHaveValue(FORM.descricao);
   // Cliente logado não vê a etapa de conta.
   await expect(page.getByLabel("Crie uma senha")).toHaveCount(0);
+  // Logado, o topo (tema + "Meus pedidos") cabe em 375 px: nada vaza para o lado
+  // nem empurra o botão do rodapé para fora da tela.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.getByRole("button", { name: "Pedir orçamento" }).click();
   await expect(page).toHaveURL(/\/cliente\/pedidos\/\d+\?enviado=1/, { timeout: 20_000 });
   // Quem já tinha e-mail confirmado não vê o aviso.

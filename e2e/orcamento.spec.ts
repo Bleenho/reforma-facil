@@ -53,11 +53,15 @@ test("orçamento até a conclusão: prestador orça, cliente aceita, prestador m
   await page.reload();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Marcar serviço como feito" }).click();
-  await expect(page.getByTestId("negocio")).toContainText("marcou como feito");
+  await expect(
+    page.getByRole("region", { name: "Orçamento" }).getByTestId("negocio"),
+  ).toContainText("marcou como feito");
 
   await cliente.reload();
   await cliente.getByRole("button", { name: "Confirmar que o serviço foi concluído" }).click();
-  await expect(cliente.getByTestId("negocio")).toContainText("Serviço concluído");
+  await expect(
+    cliente.getByRole("region", { name: "Orçamento" }).getByTestId("negocio"),
+  ).toContainText("Serviço concluído");
   await cliente.goto("/cliente/avisos");
   await expect(cliente.getByTestId("aviso").first()).toContainText("Deixe sua avaliação");
 
