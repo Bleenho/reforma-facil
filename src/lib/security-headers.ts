@@ -22,5 +22,6 @@ export function securityHeaders(nodeEnv: string | undefined): HeaderRule[] {
     { source: "/:path*", headers: base },
     { source: "/convite/:token*", headers: noReferrer },
     { source: "/redefinir-senha", headers: noReferrer },
+    { source: "/confirmar-email", headers: noReferrer },
   ];
 }

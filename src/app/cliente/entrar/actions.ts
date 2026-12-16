@@ -1,8 +1,10 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getAuth } from "@/server/auth/auth";
 import { requestClientMagicLink } from "@/server/auth/client-login";
+import { loginWithPassword } from "@/server/auth/login";
 import { str } from "@/server/form";
 import { clientIpFrom, currentRequestHeaders } from "@/server/request";
 
@@ -31,4 +33,21 @@ export async function magicLinkAction(
         }),
     },
   );
+}
+
+export type ClientePasswordState = { error: string | null };
+
+/** Entrada do cliente com e-mail e senha. Só clientes; dono e prestador recebem a mensagem genérica. */
+export async function clientePasswordAction(
+  _prev: ClientePasswordState,
+  formData: FormData,
+): Promise<ClientePasswordState> {
+  const result = await loginWithPassword(
+    { email: str(formData, "email", 300), password: String(formData.get("password") ?? "") },
+    await currentRequestHeaders(),
+    new Date(),
+    { onlyRoles: ["cliente"], next: str(formData, "next", 300) },
+  );
+  if (!result.ok) return { error: result.error };
+  redirect(result.redirectTo);
 }

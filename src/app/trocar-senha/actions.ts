@@ -11,7 +11,9 @@ export async function changePasswordAction(
   _prev: ChangePasswordState,
   formData: FormData,
 ): Promise<ChangePasswordState> {
-  const user = await requireRole(["dono", "prestador"], { allowPendingPasswordChange: true });
+  const user = await requireRole(["dono", "prestador", "cliente"], {
+    allowPendingPasswordChange: true,
+  });
   const result = await changePassword(
     user.id,
     {

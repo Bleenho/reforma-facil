@@ -20,7 +20,7 @@ A tarefa 0 da spec cria estes scripts no `package.json`. Mantenha exatamente est
 - Testes usam só `DATABASE_URL_TEST` (banco `reforma_test` local), nunca o `DATABASE_URL`.
 - Banco Postgres **compartilhado** com outros projetos do dono (Agendota, Fereoli, Maestro). Tudo fica no schema `reforma_facil` (Prisma com `schemas = ["reforma_facil"]` e `@@schema("reforma_facil")` em todo model). Nunca crie nem altere nada em `public` ou em outro schema.
 - Em desenvolvimento use só o Postgres do `docker-compose.yml`. O `DATABASE_URL` de produção nunca vai para a máquina local nem para testes.
-- Login: donos e prestadores entram com **e-mail e senha** (login único). Clientes entram com **Google ou link mágico** (Resend) e não têm senha. Uma conta Google nunca vira dono nem prestador. Textos antigos que falam em Google para donos estão desatualizados.
+- Login: donos e prestadores entram com **e-mail e senha** (login único). Clientes entram com **Google, link mágico** (Resend) **ou senha** (a senha é opcional; o cliente pode criá-la ao pedir orçamento ou depois, na conta). A confirmação do e-mail do cliente é separada do login e nunca trava o uso do app. Uma conta Google nunca vira dono nem prestador, e senha de cliente não dá acesso a áreas de dono ou prestador. Textos antigos que falam em Google para donos estão desatualizados.
 - Papel e id do usuário vêm sempre da sessão no servidor, nunca do corpo da requisição.
 - Fotos ficam no Cloudflare R2 (bucket privado). Só URL assinada curta gerada no servidor, depois de checar o papel. Nunca URL pública.
 - O prestador não vê nome, telefone nem e-mail do cliente antes de pegar o pedido.

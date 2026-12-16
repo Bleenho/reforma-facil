@@ -16,6 +16,8 @@ Todos os objetivos numa branch local, com commits de salvamento por objetivo. No
 | 9 Fechamento | feito |
 | 10 Comentários | feito |
 | MCP dos donos | feito (branch `feat/obj-11-mcp-donos`) |
+| 16 Cliente pede orçamento sem parar para confirmar o e-mail | feito no código (testes de banco e e2e escritos; rodar com o Postgres local) |
+| 17 Formas de pagamento no orçamento | feito no código (idem); sem push e sem pagamento real |
 
 ## Para o dono configurar em produção (acumulado)
 - `BETTER_AUTH_SECRET` (aleatório, 32+ caracteres) e `BETTER_AUTH_URL` (`https://reformarapidabrasil.com.br`).

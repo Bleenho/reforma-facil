@@ -49,6 +49,14 @@ describe("actions de segmentos: só donos", () => {
         actions.toggleSegmentoAction({ error: null }, form({ id: String(segId), ativo: "false" })),
     ],
     [
+      "exigir aprovação da etapa",
+      () =>
+        actions.toggleAprovacaoEtapaAction(
+          { error: null },
+          form({ id: String(segId), exige: "true" }),
+        ),
+    ],
+    [
       "mover segmento",
       () =>
         actions.moveSegmentoAction({ error: null }, form({ id: String(segId), direction: "down" })),
@@ -106,6 +114,27 @@ describe("actions de segmentos: só donos", () => {
       expect(await redirectOf(run)).toBe("/acesso-negado");
       expect(await snapshot()).toEqual(before);
     }
+  });
+
+  it("dono liga e desliga a aprovação da etapa pelo cliente no segmento", async () => {
+    setSessionUser(ids.dono);
+    expect(
+      (await getPrisma().segmento.findUniqueOrThrow({ where: { id: segId } })).exigeAprovacaoEtapa,
+    ).toBe(false);
+    await actions.toggleAprovacaoEtapaAction(
+      { error: null },
+      form({ id: String(segId), exige: "true" }),
+    );
+    expect(
+      (await getPrisma().segmento.findUniqueOrThrow({ where: { id: segId } })).exigeAprovacaoEtapa,
+    ).toBe(true);
+    await actions.toggleAprovacaoEtapaAction(
+      { error: null },
+      form({ id: String(segId), exige: "false" }),
+    );
+    expect(
+      (await getPrisma().segmento.findUniqueOrThrow({ where: { id: segId } })).exigeAprovacaoEtapa,
+    ).toBe(false);
   });
 
   it("dono consegue criar, desativar e reativar", async () => {

@@ -4,7 +4,7 @@ import { getServerEnv } from "@/lib/env";
 import { generateToken, hashToken } from "@/lib/tokens";
 import { consumeRateLimit, rateLimitKey } from "@/server/rate-limit";
 import { checkPasswordPolicy, hashPassword, normalizeEmail } from "./password";
-import { isPasswordRole } from "./roles";
+import { isPasswordRole, type Papel } from "./roles";
 import { revokeMcpOps } from "@/server/mcp/access";
 
 /** Resposta sempre igual, exista ou não o e-mail. */
@@ -116,9 +116,13 @@ async function sendResetLink(email: string, now: Date) {
   }
 }
 
-export type ResetPasswordResult = { ok: true } | { ok: false; error: string };
+export type ResetPasswordResult = { ok: true; role: Papel } | { ok: false; error: string };
 
-/** Grava a nova senha, gasta o token (uso único, atômico) e derruba as sessões abertas. */
+/**
+ * Grava a nova senha, gasta o token (uso único, atômico) e derruba as sessões abertas.
+ * Receber o link no e-mail prova a posse dele: o e-mail passa a contar como confirmado.
+ * Cliente que ainda não tinha senha (entrou por Google ou link) cria a primeira aqui.
+ */
 export async function resetPassword(
   token: string,
   input: { newPassword: string; confirmPassword: string },
@@ -133,6 +137,7 @@ export async function resetPassword(
   if (!record) return { ok: false, error: INVALID_LINK_ERROR };
 
   const newHash = await hashPassword(input.newPassword);
+  let role: Papel | null = null;
   const done = await getPrisma().$transaction(async (tx) => {
     const claimed = await tx.passwordResetToken.updateMany({
       // Só usuário ativo: prestador desativado depois do pedido não redefine.
@@ -144,15 +149,36 @@ export async function resetPassword(
       where: { userId: record.userId, providerId: "credential" },
       data: { password: newHash },
     });
-    if (updated.count !== 1) throw new Error("Conta de senha não encontrada.");
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id: record.userId },
+      select: { role: true },
+    });
+    if (updated.count === 0) {
+      if (user.role !== "cliente") throw new Error("Conta de senha não encontrada.");
+      await tx.account.create({
+        data: {
+          id: crypto.randomUUID(),
+          accountId: record.userId,
+          providerId: "credential",
+          userId: record.userId,
+          password: newHash,
+        },
+      });
+    }
+    role = user.role;
     await tx.user.update({
       where: { id: record.userId },
-      data: { mustChangePassword: false, failedLoginCount: 0, lockedUntil: null },
+      data: {
+        mustChangePassword: false,
+        failedLoginCount: 0,
+        lockedUntil: null,
+        emailVerified: true,
+      },
     });
     await tx.session.deleteMany({ where: { userId: record.userId } });
     // Senha nova desconecta o Claude (MCP).
     for (const op of revokeMcpOps(tx, record.userId)) await op;
     return true;
   });
-  return done ? { ok: true } : { ok: false, error: INVALID_LINK_ERROR };
+  return done && role ? { ok: true, role } : { ok: false, error: INVALID_LINK_ERROR };
 }

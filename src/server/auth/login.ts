@@ -4,6 +4,7 @@ import { consumeRateLimit, rateLimitKey } from "@/server/rate-limit";
 import { clientIpFrom } from "@/server/request";
 import { getAuth } from "./auth";
 import { hashPassword, normalizeEmail, verifyPassword } from "./password";
+import { safeClientNext } from "./client-login";
 import { HOME_BY_ROLE, isPasswordRole, type Papel } from "./roles";
 
 /** Mesma mensagem para e-mail inexistente, senha errada, bloqueio e usuário inativo. */
@@ -49,7 +50,7 @@ async function lockUser(userId: string, now: Date) {
 }
 
 /**
- * Login único de donos e prestadores (e-mail e senha). O cookie de sessão é
+ * Login por e-mail e senha (donos, prestadores e clientes). O cookie de sessão é
  * gravado pelo Better Auth (plugin nextCookies) quando chamado numa server action.
  */
 export async function loginWithPassword(
@@ -57,7 +58,7 @@ export async function loginWithPassword(
   requestHeaders: Headers,
   now = new Date(),
   /** Restringe quem pode entrar por esta tela (ex.: só donos no login do MCP). */
-  options: { onlyRoles?: readonly Papel[] } = {},
+  options: { onlyRoles?: readonly Papel[]; next?: string | null } = {},
 ): Promise<LoginResult> {
   const env = getServerEnv();
   const email = normalizeEmail(input.email);
@@ -104,8 +105,9 @@ export async function loginWithPassword(
     where: { id: user.id },
     data: { failedLoginCount: 0, lockedUntil: null },
   });
+  if (user.mustChangePassword) return { ok: true, redirectTo: "/trocar-senha" };
   return {
     ok: true,
-    redirectTo: user.mustChangePassword ? "/trocar-senha" : HOME_BY_ROLE[user.role],
+    redirectTo: user.role === "cliente" ? safeClientNext(options.next) : HOME_BY_ROLE[user.role],
   };
 }

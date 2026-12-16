@@ -13,6 +13,8 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       password: String(formData.get("password") ?? ""),
     },
     await currentRequestHeaders(),
+    new Date(),
+    { onlyRoles: ["dono", "prestador"] },
   );
   if (!result.ok) return { error: result.error };
   redirect(result.redirectTo);

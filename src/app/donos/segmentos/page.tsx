@@ -12,6 +12,7 @@ import {
   createSubsegmentoAction,
   moveSegmentoAction,
   moveSubsegmentoAction,
+  toggleAprovacaoEtapaAction,
   toggleSegmentoAction,
   toggleSubsegmentoAction,
   updateSegmentoAction,
@@ -161,6 +162,28 @@ export default async function SegmentosPage() {
                 />
               </ActionForm>
             </details>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/40 p-3">
+              <p className="min-w-0 text-sm">
+                <span className="font-medium">Aprovação do cliente para liberar parcelas:</span>{" "}
+                {segmento.exigeAprovacaoEtapa
+                  ? "exigida (a parcela só é liberada depois que o cliente aprova a etapa da obra)"
+                  : "não exigida (o prestador libera a parcela)"}
+                . Vale para os negócios novos.
+              </p>
+              <ActionForm
+                action={toggleAprovacaoEtapaAction}
+                submitLabel={segmento.exigeAprovacaoEtapa ? "Não exigir" : "Exigir aprovação"}
+                buttonVariant="outline"
+              >
+                <input type="hidden" name="id" value={segmento.id} />
+                <input
+                  type="hidden"
+                  name="exige"
+                  value={segmento.exigeAprovacaoEtapa ? "false" : "true"}
+                />
+              </ActionForm>
+            </div>
 
             <h3 className="mt-4 mb-2 font-medium">Subsegmentos</h3>
             {segmento.subsegmentos.length === 0 ? (

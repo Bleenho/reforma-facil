@@ -55,7 +55,7 @@ describe("login de donos e prestadores", () => {
     expect(await getPrisma().session.count()).toBe(0);
   });
 
-  it("prestador desativado e cliente não entram por senha", async () => {
+  it("prestador desativado e cliente sem senha não entram por senha", async () => {
     await createPasswordUser({
       email: "inativo@exemplo.com",
       password: PASSWORD,
@@ -141,5 +141,67 @@ describe("login de donos e prestadores", () => {
       ipHeaders("8.8.8.8"),
     );
     expect(otherIp.ok).toBe(true);
+  });
+
+  it("cliente com senha entra e vai para a área do cliente ou para o destino seguro", async () => {
+    await createPasswordUser({ email: "c@exemplo.com", password: PASSWORD, role: "cliente" });
+    const home = await loginWithPassword(
+      { email: "c@exemplo.com", password: PASSWORD },
+      ipHeaders(),
+    );
+    expect(home).toEqual({ ok: true, redirectTo: "/cliente" });
+    const next = await loginWithPassword(
+      { email: "c@exemplo.com", password: PASSWORD },
+      ipHeaders(),
+      new Date(),
+      { onlyRoles: ["cliente"], next: "/orcamento?sub=pintura" },
+    );
+    expect(next).toEqual({ ok: true, redirectTo: "/orcamento?sub=pintura" });
+    const evil = await loginWithPassword(
+      { email: "c@exemplo.com", password: PASSWORD },
+      ipHeaders(),
+      new Date(),
+      { onlyRoles: ["cliente"], next: "https://mal.com" },
+    );
+    expect(evil).toEqual({ ok: true, redirectTo: "/cliente" });
+  });
+
+  it("cliente é bloqueado depois de 5 erros, como os outros perfis", async () => {
+    await createPasswordUser({ email: "c@exemplo.com", password: PASSWORD, role: "cliente" });
+    const t0 = new Date("2026-11-26T10:00:00Z");
+    for (let i = 0; i < 5; i++) {
+      await loginWithPassword(
+        { email: "c@exemplo.com", password: "errada-errada" },
+        ipHeaders(),
+        t0,
+      );
+    }
+    const blocked = await loginWithPassword(
+      { email: "c@exemplo.com", password: PASSWORD },
+      ipHeaders(),
+      new Date("2026-11-26T10:05:00Z"),
+    );
+    expect(blocked).toEqual({ ok: false, error: LOGIN_ERROR });
+  });
+
+  it("cliente inativo ou fora da tela de donos e prestadores recebe a mensagem genérica", async () => {
+    await createPasswordUser({
+      email: "off@exemplo.com",
+      password: PASSWORD,
+      role: "cliente",
+      active: false,
+    });
+    await createPasswordUser({ email: "c@exemplo.com", password: PASSWORD, role: "cliente" });
+    expect(
+      await loginWithPassword({ email: "off@exemplo.com", password: PASSWORD }, ipHeaders()),
+    ).toEqual({ ok: false, error: LOGIN_ERROR });
+    expect(
+      await loginWithPassword(
+        { email: "c@exemplo.com", password: PASSWORD },
+        ipHeaders(),
+        new Date(),
+        { onlyRoles: ["dono", "prestador"] },
+      ),
+    ).toEqual({ ok: false, error: LOGIN_ERROR });
   });
 });

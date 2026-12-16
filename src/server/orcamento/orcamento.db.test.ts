@@ -26,6 +26,7 @@ import {
   recusarOrcamento,
   responderContraproposta,
 } from "./orcamentos";
+import { planoEntradaEParcelas, planoEntradaERestante } from "./plano";
 import { cancelarVisita, proporVisita, responderVisita, visitaAtiva } from "./visitas";
 
 const NOW = new Date("2026-11-26T15:00:00Z");
@@ -444,5 +445,214 @@ describe("orçamento e fechamento", () => {
       (await valorFechadoNoPeriodo(new Date("2020-01-01"), new Date("2035-01-01"))).total,
     ).toBe(18_000_000);
     expect(parseDateOnly("2026-02-31")).toBeNull();
+  });
+
+  describe("plano de pagamento", () => {
+    const parcelasDoNegocio = async () =>
+      getPrisma().negocioParcela.findMany({
+        where: { negocio: { pedidoId } },
+        orderBy: { ordem: "asc" },
+      });
+
+    it("grava o plano no envio (só o prestador do pedido) e recusa soma errada", async () => {
+      const plano = planoEntradaERestante(200000, 60000);
+      const base = { valorCentavos: 200000, datas: [d("2026-12-01")] };
+      expect((await enviarOrcamento(cliente, pedidoId, { ...base, plano }, NOW)).ok).toBe(false);
+      expect((await enviarOrcamento(pintor2, pedidoId, { ...base, plano }, NOW)).ok).toBe(false);
+      expect(await getPrisma().planoParcela.count()).toBe(0);
+
+      const errada = await enviarOrcamento(
+        pintor,
+        pedidoId,
+        { ...base, plano: planoEntradaERestante(150000, 60000) },
+        NOW,
+      );
+      expect(errada).toEqual({
+        ok: false,
+        error: "A soma das parcelas precisa ser igual ao valor do orçamento.",
+      });
+      expect(await getPrisma().orcamento.count()).toBe(0);
+
+      const sent = await enviarOrcamento(pintor, pedidoId, { ...base, plano }, NOW);
+      if (!sent.ok) throw new Error(sent.error);
+      const gravado = await getPrisma().planoParcela.findMany({
+        where: { orcamentoId: sent.data.id },
+        orderBy: { ordem: "asc" },
+      });
+      expect(gravado.map((p) => [p.ordem, p.tipo, p.valorCentavos])).toEqual([
+        [1, "entrada", 60000],
+        [2, "conclusao", 140000],
+      ]);
+      const listado = (await listOrcamentos(pedidoId, NOW))[0]!;
+      expect(listado.plano).toHaveLength(2);
+    });
+
+    it("o banco recusa parcela sem dono, com valor zero ou data fora das intermediárias", async () => {
+      const prisma = getPrisma();
+      await expect(
+        prisma.planoParcela.create({ data: { ordem: 1, tipo: "conclusao", valorCentavos: 100 } }),
+      ).rejects.toThrow();
+      const o = await prisma.orcamento.create({
+        data: {
+          pedidoId,
+          prestadorId: m.prestador.id,
+          valorCentavos: 100,
+          datas: [],
+          validoAte: NOW,
+        },
+      });
+      await expect(
+        prisma.planoParcela.create({
+          data: { orcamentoId: o.id, ordem: 1, tipo: "conclusao", valorCentavos: 0 },
+        }),
+      ).rejects.toThrow();
+      await expect(
+        prisma.planoParcela.create({
+          data: { orcamentoId: o.id, ordem: 1, tipo: "conclusao", valorCentavos: 10, venceEm: NOW },
+        }),
+      ).rejects.toThrow();
+    });
+
+    it("fechar copia o plano para o negócio: entrada liberada, resto previsto, e não muda mais", async () => {
+      const plano = planoEntradaEParcelas(300000, 90000, 1, d("2026-12-20"));
+      const sent = await enviarOrcamento(
+        pintor,
+        pedidoId,
+        { valorCentavos: 300000, datas: [d("2026-12-01"), d("2026-12-03")], plano },
+        NOW,
+      );
+      if (!sent.ok) throw new Error(sent.error);
+      await getPrisma().segmento.update({
+        where: { id: m.pintura.segmentoId },
+        data: { exigeAprovacaoEtapa: true },
+      });
+      expect((await aceitarOrcamento(cliente, sent.data.id, d("2026-12-03"), NOW)).ok).toBe(true);
+      const parcelas = await parcelasDoNegocio();
+      expect(parcelas.map((p) => [p.tipo, p.valorCentavos, p.status])).toEqual([
+        ["entrada", 90000, "liberada"],
+        ["intermediaria", 105000, "prevista"],
+        ["conclusao", 105000, "prevista"],
+      ]);
+      expect(parcelas.reduce((soma, p) => soma + p.valorCentavos, 0)).toBe(300000);
+      const historico = await getPrisma().parcelaHistorico.findMany({
+        where: { parcelaId: parcelas[0]!.id },
+      });
+      expect(historico).toHaveLength(1);
+      expect(historico[0]).toMatchObject({ de: null, para: "liberada", autorId: cliente.id });
+      // O negócio guarda a escolha dos donos do momento do fechamento.
+      expect((await getNegocio(pedidoId))!.exigeAprovacaoEtapa).toBe(true);
+      await getPrisma().segmento.update({
+        where: { id: m.pintura.segmentoId },
+        data: { exigeAprovacaoEtapa: false },
+      });
+      expect((await getNegocio(pedidoId))!.exigeAprovacaoEtapa).toBe(true);
+
+      // Remarcar o serviço ou mexer no orçamento original não muda as parcelas.
+      const antes = JSON.stringify(parcelas);
+      const negocio = (await getNegocio(pedidoId))!;
+      expect((await remarcarServico(cliente, negocio.id, d("2026-12-10"), "Viagem", NOW)).ok).toBe(
+        true,
+      );
+      expect(
+        (
+          await enviarOrcamento(
+            pintor,
+            pedidoId,
+            {
+              valorCentavos: 1000,
+              datas: [d("2026-12-05")],
+              plano: planoEntradaERestante(1000, 100),
+            },
+            NOW,
+          )
+        ).ok,
+      ).toBe(false);
+      expect(JSON.stringify(await parcelasDoNegocio())).toBe(antes);
+    });
+
+    it("orçamento antigo sem plano fecha como à vista na conclusão", async () => {
+      const sent = await enviarOrcamento(
+        pintor,
+        pedidoId,
+        { valorCentavos: 80000, datas: [d("2026-12-01")] },
+        NOW,
+      );
+      if (!sent.ok) throw new Error(sent.error);
+      expect(await getPrisma().planoParcela.count()).toBe(0);
+      expect((await aceitarOrcamento(cliente, sent.data.id, d("2026-12-01"), NOW)).ok).toBe(true);
+      const parcelas = await parcelasDoNegocio();
+      expect(parcelas.map((p) => [p.tipo, p.valorCentavos, p.status])).toEqual([
+        ["conclusao", 80000, "prevista"],
+      ]);
+    });
+
+    it("contraproposta com plano novo: aceita fecha com o plano do cliente; plano errado é recusado", async () => {
+      const sent = await enviarOrcamento(
+        pintor,
+        pedidoId,
+        {
+          valorCentavos: 200000,
+          datas: [d("2026-12-01")],
+          plano: planoEntradaERestante(200000, 100000),
+        },
+        NOW,
+      );
+      if (!sent.ok) throw new Error(sent.error);
+      expect(
+        (
+          await contraproposta(
+            cliente,
+            sent.data.id,
+            { valorCentavos: null, datas: [], plano: planoEntradaERestante(150000, 50000) },
+            NOW,
+          )
+        ).ok,
+      ).toBe(false); // soma não bate com o valor do orçamento
+      expect(
+        (
+          await contraproposta(
+            cliente,
+            sent.data.id,
+            { valorCentavos: null, datas: [], plano: planoEntradaERestante(200000, 20000) },
+            NOW,
+          )
+        ).ok,
+      ).toBe(true);
+      const rodada = (await listOrcamentos(pedidoId, NOW))[0]!.rodadas[0]!;
+      expect(rodada.plano.map((p) => p.valorCentavos)).toEqual([20000, 180000]);
+      expect(
+        (await responderContraproposta(pintor2, rodada.id, true, d("2026-12-01"), NOW)).ok,
+      ).toBe(false);
+      expect(
+        (await responderContraproposta(pintor, rodada.id, true, d("2026-12-01"), NOW)).ok,
+      ).toBe(true);
+      const parcelas = await parcelasDoNegocio();
+      expect(parcelas.map((p) => [p.tipo, p.valorCentavos])).toEqual([
+        ["entrada", 20000],
+        ["conclusao", 180000],
+      ]);
+    });
+
+    it("contraproposta com outro valor e sem plano: vale à vista na conclusão", async () => {
+      const sent = await enviarOrcamento(
+        pintor,
+        pedidoId,
+        {
+          valorCentavos: 200000,
+          datas: [d("2026-12-01")],
+          plano: planoEntradaERestante(200000, 100000),
+        },
+        NOW,
+      );
+      if (!sent.ok) throw new Error(sent.error);
+      await contraproposta(cliente, sent.data.id, { valorCentavos: 150000, datas: [] }, NOW);
+      const rodada = (await listOrcamentos(pedidoId, NOW))[0]!.rodadas[0]!;
+      expect(
+        (await responderContraproposta(pintor, rodada.id, true, d("2026-12-01"), NOW)).ok,
+      ).toBe(true);
+      expect((await parcelasDoNegocio()).map((p) => [p.tipo, p.valorCentavos])).toEqual([
+        ["conclusao", 150000],
+      ]);
+    });
   });
 });

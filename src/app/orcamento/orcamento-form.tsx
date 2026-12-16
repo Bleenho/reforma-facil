@@ -1,14 +1,23 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Camera, ClipboardPen, MapPin, X } from "lucide-react";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Camera, ClipboardPen, MapPin, UserRound, X } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { FormMessage } from "@/components/form-message";
 import { TextAreaField, TextField } from "@/components/fields";
 import { Button } from "@/components/ui/button";
+import { PasswordField } from "@/components/password-field";
 import { Label } from "@/components/ui/label";
 import { createPedidoAction, type CreatePedidoState } from "./actions";
 import { resizeImage } from "./resize-image";
+import {
+  aplicarValores,
+  apagarRascunho,
+  chaveRascunho,
+  guardarRascunho,
+  lerRascunho,
+  valoresDoForm,
+} from "./rascunho";
 
 type Pergunta = {
   id: number;
@@ -102,54 +111,93 @@ export function OrcamentoForm({
   subsegmentoId,
   perguntas,
   cidades,
+  logado,
+  voltarPara,
+  fotosIniciais,
 }: {
   subsegmentoId: number;
   perguntas: Pergunta[];
   cidades: { id: number; nome: string; uf: string }[];
+  /** Cliente já logado: não vê a etapa de conta. */
+  logado: boolean;
+  /** Endereço desta página, para o "Já tenho conta" voltar para cá. */
+  voltarPara: string;
+  /** Fotos que já estão no rascunho do navegador (lidas pelo cookie, no servidor). */
+  fotosIniciais: number[];
 }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState<CreatePedidoState, FormData>(createPedidoAction, {
     error: null,
   });
-  const [fotos, setFotos] = useState<File[]>([]);
+  const formRef = useRef<HTMLFormElement>(null);
+  const valoresRef = useRef<Record<string, string>>({});
+  const storageKey = chaveRascunho(subsegmentoId);
+  const [fotos, setFotos] = useState<number[]>(fotosIniciais);
+  const [enviando, setEnviando] = useState(0);
   const [fotoErro, setFotoErro] = useState<string | null>(null);
-  const [enviandoFotos, setEnviandoFotos] = useState<string | null>(null);
 
-  // Depois de criar o pedido, envia as fotos uma a uma e vai para a confirmação.
+  // Ao abrir (ou voltar de "Já tenho conta"): devolve o que o cliente já tinha preenchido.
   useEffect(() => {
-    const pedidoId = state.pedidoId;
-    if (!pedidoId) return;
-    let cancelled = false;
-    (async () => {
-      let falhas = 0;
-      for (const [i, foto] of fotos.entries()) {
-        if (cancelled) return;
-        setEnviandoFotos(`Enviando foto ${i + 1} de ${fotos.length}...`);
-        try {
-          const body = new FormData();
-          body.set("foto", await resizeImage(foto), "foto.jpg");
-          const res = await fetch(`/api/pedidos/${pedidoId}/fotos`, { method: "POST", body });
-          if (!res.ok) falhas++;
-        } catch {
-          falhas++;
-        }
-      }
-      router.push(
-        `/cliente/pedidos/${pedidoId}?enviado=1${falhas ? `&fotos_falharam=${falhas}` : ""}`,
-      );
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.pedidoId]);
+    const form = formRef.current;
+    const guardado = lerRascunho(storageKey);
+    if (form && guardado) {
+      aplicarValores(form, guardado);
+      valoresRef.current = { ...guardado };
+    }
+  }, [storageKey]);
 
-  const busy = pending || Boolean(state.pedidoId);
-  const previews = useMemo(() => fotos.map((f) => URL.createObjectURL(f)), [fotos]);
-  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+  // O React limpa o formulário depois de cada envio; se deu erro, recoloca o que estava digitado.
+  useEffect(() => {
+    if (!state.error || !formRef.current) return;
+    aplicarValores(formRef.current, valoresRef.current);
+    guardarRascunho(storageKey, valoresRef.current);
+  }, [state, storageKey]);
+
+  function lembrar() {
+    const form = formRef.current;
+    if (!form) return;
+    valoresRef.current = valoresDoForm(form);
+    guardarRascunho(storageKey, valoresRef.current);
+  }
+
+  async function enviarFotos(escolhidas: File[]) {
+    const vagas = MAX_FOTOS - fotos.length;
+    setFotoErro(
+      escolhidas.length > vagas
+        ? `Escolha no máximo ${MAX_FOTOS} fotos. Ficaram só as que cabiam.`
+        : null,
+    );
+    for (const file of escolhidas.slice(0, Math.max(0, vagas))) {
+      setEnviando((n) => n + 1);
+      try {
+        const body = new FormData();
+        body.set("foto", await resizeImage(file), "foto.jpg");
+        const res = await fetch("/api/rascunhos/fotos", { method: "POST", body });
+        const json = (await res.json().catch(() => ({}))) as { id?: number; erro?: string };
+        if (res.ok && json.id) setFotos((cur) => [...cur, json.id!]);
+        else setFotoErro(json.erro ?? "Não deu para enviar uma das fotos. Tente de novo.");
+      } catch {
+        setFotoErro("Não deu para enviar uma das fotos. Confira a internet e tente de novo.");
+      } finally {
+        setEnviando((n) => n - 1);
+      }
+    }
+  }
+
+  async function tirarFoto(id: number) {
+    const res = await fetch(`/api/rascunhos/fotos/${id}`, { method: "DELETE" });
+    if (res.ok || res.status === 404) setFotos((cur) => cur.filter((f) => f !== id));
+  }
 
   return (
-    <form action={action} className="grid grid-cols-1 gap-5">
+    <form
+      ref={formRef}
+      action={(formData) => {
+        apagarRascunho(storageKey);
+        return action(formData);
+      }}
+      onChange={lembrar}
+      className="grid grid-cols-1 gap-5"
+    >
       <FormMessage error={state.error} />
       <input type="hidden" name="subsegmentoId" value={subsegmentoId} />
 
@@ -221,35 +269,38 @@ export function OrcamentoForm({
             type="file"
             accept="image/*"
             multiple
+            disabled={fotos.length >= MAX_FOTOS}
             className="w-full min-w-0 rounded-xl border border-dashed bg-card p-3 text-base file:mr-3 file:h-11 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:font-semibold file:text-primary-foreground"
             onChange={(e) => {
               const chosen = Array.from(e.target.files ?? []).filter(
                 (f) => f.type.startsWith("image/") || f.name.match(/\.(heic|heif)$/i),
               );
-              setFotoErro(
-                chosen.length > MAX_FOTOS
-                  ? `Escolha no máximo ${MAX_FOTOS} fotos. Ficaram as ${MAX_FOTOS} primeiras.`
-                  : null,
-              );
-              setFotos(chosen.slice(0, MAX_FOTOS));
+              e.target.value = "";
+              void enviarFotos(chosen);
             }}
           />
           <p className="text-sm text-muted-foreground">
-            {fotos.length > 0
-              ? `${fotos.length} foto(s) escolhida(s).`
-              : "Tire fotos do local ou escolha da galeria."}{" "}
+            {enviando > 0
+              ? "Enviando foto..."
+              : fotos.length > 0
+                ? `${fotos.length} foto(s) pronta(s).`
+                : "Tire fotos do local ou escolha da galeria."}{" "}
             Só o prestador que pegar o pedido e os donos veem.
           </p>
-          {previews.length > 0 ? (
+          {fotos.length > 0 ? (
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {previews.map((src, i) => (
-                <li key={src} className="relative aspect-square overflow-hidden rounded-lg border">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) */}
-                  <img src={src} alt={`Foto ${i + 1}`} className="size-full object-cover" />
+              {fotos.map((id, i) => (
+                <li key={id} className="relative aspect-square overflow-hidden rounded-lg border">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- foto temporária servida pelo app, só a quem tem o cookie */}
+                  <img
+                    src={`/api/rascunhos/fotos/${id}`}
+                    alt={`Foto ${i + 1}`}
+                    className="size-full object-cover"
+                  />
                   <button
                     type="button"
                     aria-label={`Tirar a foto ${i + 1}`}
-                    onClick={() => setFotos((cur) => cur.filter((_, j) => j !== i))}
+                    onClick={() => void tirarFoto(id)}
                     className="absolute top-1 right-1 flex size-10 items-center justify-center rounded-full bg-black/70 text-white"
                   >
                     <X className="size-4" aria-hidden />
@@ -262,14 +313,50 @@ export function OrcamentoForm({
         </div>
       </Bloco>
 
-      {enviandoFotos ? (
-        <p role="status" className="text-sm font-medium">
-          {enviandoFotos}
-        </p>
-      ) : null}
+      {logado ? null : (
+        <Bloco icon={UserRound} titulo="Seus dados">
+          <p className="text-sm text-muted-foreground">
+            Para o prestador falar com você e para acompanhar o pedido. Já tem conta?{" "}
+            <Link
+              href={`/cliente/entrar?next=${encodeURIComponent(voltarPara)}`}
+              className="font-semibold text-foreground underline underline-offset-4"
+            >
+              Já tenho conta
+            </Link>{" "}
+            (o que você preencheu fica salvo).
+          </p>
+          <TextField name="nome" label="Seu nome" required maxLength={120} autoComplete="name" />
+          <TextField
+            name="telefone"
+            label="WhatsApp"
+            type="tel"
+            required
+            maxLength={20}
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="(11) 98765-4321"
+          />
+          <TextField
+            name="email"
+            label="E-mail"
+            type="email"
+            required
+            maxLength={254}
+            inputMode="email"
+            autoComplete="email"
+          />
+          <PasswordField
+            name="senha"
+            label="Crie uma senha"
+            autoComplete="new-password"
+            hint="Pelo menos 10 caracteres. Depois você entra com e-mail e senha."
+          />
+        </Bloco>
+      )}
+
       <div className="sticky bottom-0 -mx-4 border-t bg-background/90 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
-        <Button type="submit" disabled={busy} size="lg" className="w-full">
-          {busy ? "Enviando pedido..." : "Pedir orçamento"}
+        <Button type="submit" disabled={pending || enviando > 0} size="lg" className="w-full">
+          {pending ? "Enviando pedido..." : enviando > 0 ? "Enviando fotos..." : "Pedir orçamento"}
         </Button>
       </div>
     </form>

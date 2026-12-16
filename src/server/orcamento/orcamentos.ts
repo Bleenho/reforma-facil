@@ -8,6 +8,7 @@ import { notifyPrestadoresPedidoNovoDeNovo } from "@/server/pedidos/fluxo";
 import { transition } from "@/server/pedidos/status";
 import { fail, ok, type Result } from "@/server/result";
 import { clienteLink, lockPedido, pedidoContexto, prestadorLink } from "./contexto";
+import { planoAVista, type PlanoParcela, somaPlano, validarPlano } from "./plano";
 
 export const MAX_DATAS = 5;
 export const VALIDADE_PADRAO_DIAS = 7;
@@ -65,9 +66,13 @@ export async function listOrcamentos(pedidoId: number, now = new Date()) {
     orderBy: { createdAt: "desc" },
     include: {
       prestador: { select: { user: { select: { name: true } } } },
+      plano: { orderBy: { ordem: "asc" } },
       rodadas: {
         orderBy: { createdAt: "asc" },
-        include: { autor: { select: { name: true, role: true } } },
+        include: {
+          autor: { select: { name: true, role: true } },
+          plano: { orderBy: { ordem: "asc" } },
+        },
       },
     },
   });
@@ -82,6 +87,8 @@ export async function enviarOrcamento(
     datas: (Date | null)[];
     observacao?: string;
     validadeDias?: number;
+    /** Plano de pagamento (Entrada, parcelas, conclusão). Sem plano vale à vista na conclusão. */
+    plano?: PlanoParcela[] | null;
   },
   now = new Date(),
 ): Promise<Result<{ id: number }>> {
@@ -94,6 +101,12 @@ export async function enviarOrcamento(
   if (valorErro) return fail(valorErro);
   const datas = checkDatas(input.datas, now);
   if ("error" in datas) return fail(datas.error);
+  let plano: PlanoParcela[] = [];
+  if (input.plano && input.plano.length > 0) {
+    const checked = validarPlano(input.plano, input.valorCentavos!, now);
+    if ("error" in checked) return fail(checked.error);
+    plano = checked.plano;
+  }
   const observacao = input.observacao?.trim().slice(0, 1000) || null;
   const dias = Math.min(30, Math.max(1, Math.round(input.validadeDias ?? VALIDADE_PADRAO_DIAS)));
   const validoAte = new Date(startOfTodayBR(now).getTime() + (dias + 1) * DAY_MS - 1);
@@ -126,6 +139,7 @@ export async function enviarOrcamento(
           datas: datas.datas,
           observacao,
           validoAte,
+          plano: { create: gravarPlano(plano) },
         },
         select: { id: true },
       });
@@ -160,6 +174,16 @@ export async function enviarOrcamento(
   return ok(created);
 }
 
+/** Parcelas prontas para o banco (ordem começa em 1). */
+function gravarPlano(plano: PlanoParcela[]) {
+  return plano.map((p, i) => ({
+    ordem: i + 1,
+    tipo: p.tipo,
+    valorCentavos: p.valorCentavos,
+    venceEm: p.venceEm,
+  }));
+}
+
 async function orcamentoParaCliente(user: SessionUser, orcamentoId: number, now: Date) {
   const orcamento = await getPrisma().orcamento.findUnique({ where: { id: orcamentoId } });
   if (!orcamento) return null;
@@ -181,6 +205,9 @@ async function fecharNegocio(
     data: Date;
     autorId: string;
     from: ("orcado" | "em_negociacao")[];
+    now?: Date;
+    /** Contraproposta aceita: o plano dela vale no lugar do plano do orçamento. */
+    rodadaId?: number;
   },
 ) {
   // Validade checada no próprio UPDATE (sem janela entre a leitura e a gravação).
@@ -188,7 +215,7 @@ async function fecharNegocio(
     where: {
       id: args.orcamentoId,
       situacao: { in: ["enviado", "em_negociacao"] },
-      validoAte: { gte: new Date() },
+      validoAte: { gte: args.now ?? new Date() },
     },
     data: { situacao: "aceito" },
   });
@@ -202,6 +229,13 @@ async function fecharNegocio(
     where: { prestadorId: args.prestadorId },
   });
   if (!moved) throw new Error("PEDIDO_MUDOU");
+  const plano = await planoDoFechamento(tx, args);
+  const pedido = await tx.pedidoOrcamento.findUniqueOrThrow({
+    where: { id: args.pedidoId },
+    select: { subsegmento: { select: { segmento: { select: { exigeAprovacaoEtapa: true } } } } },
+  });
+  const agora = args.now ?? new Date();
+  // O plano é copiado para o negócio e não muda mais. A Entrada já nasce liberada.
   await tx.negocio.create({
     data: {
       pedidoId: args.pedidoId,
@@ -209,9 +243,67 @@ async function fecharNegocio(
       prestadorId: args.prestadorId,
       valorCentavos: args.valorCentavos,
       dataServico: args.data,
+      exigeAprovacaoEtapa: pedido.subsegmento.segmento.exigeAprovacaoEtapa,
+      parcelas: {
+        create: plano.map((p, i) => ({
+          ordem: i + 1,
+          tipo: p.tipo,
+          valorCentavos: p.valorCentavos,
+          venceEm: p.venceEm,
+          ...(p.tipo === "entrada"
+            ? {
+                status: "liberada" as const,
+                liberadaEm: agora,
+                historico: {
+                  create: {
+                    de: null,
+                    para: "liberada" as const,
+                    autorId: args.autorId,
+                    observacao: "Entrada liberada ao fechar o negócio",
+                  },
+                },
+              }
+            : {}),
+        })),
+      },
     },
   });
   return true;
+}
+
+/**
+ * Plano que vira do negócio: o da contraproposta aceita, senão o do orçamento
+ * (só se a soma bater com o valor fechado), senão à vista na conclusão.
+ */
+async function planoDoFechamento(
+  tx: Tx,
+  args: { orcamentoId: number; valorCentavos: number; rodadaId?: number },
+): Promise<PlanoParcela[]> {
+  const candidatos = [
+    ...(args.rodadaId
+      ? [
+          await tx.planoParcela.findMany({
+            where: { rodadaId: args.rodadaId },
+            orderBy: { ordem: "asc" },
+          }),
+        ]
+      : []),
+    await tx.planoParcela.findMany({
+      where: { orcamentoId: args.orcamentoId },
+      orderBy: { ordem: "asc" },
+    }),
+  ];
+  for (const rows of candidatos) {
+    if (rows.length > 0 && somaPlano(rows) === args.valorCentavos) {
+      return rows.map((r) => ({
+        tipo: r.tipo,
+        valorCentavos: r.valorCentavos,
+        venceEm: r.venceEm,
+      }));
+    }
+    // Plano da contraproposta que não bate com o valor nunca é usado; cai para o próximo.
+  }
+  return planoAVista(args.valorCentavos);
 }
 
 async function avisarFechamento(pedidoId: number, valor: number, data: Date) {
@@ -286,6 +378,7 @@ export async function aceitarOrcamento(
       data,
       autorId: user.id,
       from: ["orcado", "em_negociacao"],
+      now,
     });
   });
   if (!done) return fail("O pedido mudou. Atualize a página.");
@@ -297,7 +390,13 @@ export async function aceitarOrcamento(
 export async function contraproposta(
   user: SessionUser,
   orcamentoId: number,
-  input: { valorCentavos: number | null; datas: (Date | null)[]; mensagem?: string },
+  input: {
+    valorCentavos: number | null;
+    datas: (Date | null)[];
+    mensagem?: string;
+    /** Plano de pagamento proposto pelo cliente (Entrada e parcelas). */
+    plano?: PlanoParcela[] | null;
+  },
   now = new Date(),
 ): Promise<Result> {
   const found = await orcamentoParaCliente(user, orcamentoId, now);
@@ -307,8 +406,9 @@ export async function contraproposta(
     return fail("Este orçamento venceu. Peça um novo ao prestador.");
   if (orcamento.situacao !== "enviado")
     return fail("Espere a resposta do prestador à sua última proposta.");
-  if (input.valorCentavos === null && input.datas.length === 0)
-    return fail("Sugira outro valor ou outras datas.");
+  const temPlano = Boolean(input.plano && input.plano.length > 0);
+  if (input.valorCentavos === null && input.datas.length === 0 && !temPlano)
+    return fail("Sugira outro valor, outras datas ou outro plano de pagamento.");
   if (input.valorCentavos !== null) {
     const erro = checkValor(input.valorCentavos);
     if (erro) return fail(erro);
@@ -318,6 +418,13 @@ export async function contraproposta(
     const checked = checkDatas(input.datas, now);
     if ("error" in checked) return fail(checked.error);
     datas = checked.datas;
+  }
+  let plano: PlanoParcela[] = [];
+  if (input.plano && input.plano.length > 0) {
+    // O plano vale para o valor sugerido (ou, sem valor novo, para o valor do orçamento).
+    const checked = validarPlano(input.plano, input.valorCentavos ?? orcamento.valorCentavos, now);
+    if ("error" in checked) return fail(checked.error);
+    plano = checked.plano;
   }
   const done = await runTx(async (tx) => {
     const updated = await tx.orcamento.updateMany({
@@ -332,6 +439,7 @@ export async function contraproposta(
         valorCentavos: input.valorCentavos,
         datas,
         mensagem: input.mensagem?.trim().slice(0, 500) || null,
+        plano: { create: gravarPlano(plano) },
       },
     });
     const moved = await transition(tx, {
@@ -348,6 +456,7 @@ export async function contraproposta(
   const partes = [
     input.valorCentavos !== null ? `valor ${formatBRL(input.valorCentavos)}` : null,
     datas.length ? `datas ${datas.map(formatDate).join(", ")}` : null,
+    plano.length ? "outro plano de pagamento" : null,
   ]
     .filter(Boolean)
     .join(" e ");
@@ -439,6 +548,8 @@ export async function responderContraproposta(
       data,
       autorId: user.id,
       from: ["em_negociacao"],
+      rodadaId,
+      now,
     });
   });
   if (!done) return fail("O pedido mudou. Atualize a página.");

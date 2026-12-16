@@ -1,7 +1,9 @@
 import { requireRoleApi } from "@/server/auth/session";
+import { addFotoEtapa } from "@/server/orcamento/etapas";
 import { addFotoConclusao, addFotoPedido } from "@/server/pedidos/pedidos";
 import { consumeRateLimit } from "@/server/rate-limit";
 import { MAX_UPLOAD_BYTES } from "@/server/storage/images";
+import { readLimited } from "@/server/storage/read-limited";
 
 export const dynamic = "force-dynamic";
 
@@ -10,42 +12,20 @@ const UPLOADS_POR_HORA = 40;
 
 const erro = (mensagem: string, status: number) => Response.json({ erro: mensagem }, { status });
 
-/** Lê o corpo contando os bytes e para assim que passar do limite (não guarda tudo antes). */
-async function readLimited(
-  request: Request,
-  limit: number,
-): Promise<Uint8Array<ArrayBuffer> | null> {
-  if (!request.body) return null;
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > limit) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  const body = new Uint8Array(new ArrayBuffer(total));
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return body;
-}
-
 /**
  * Uma foto por requisição. Cliente: foto do próprio pedido (aberto).
- * Prestador do pedido: foto do serviço feito (`?etapa=conclusao`, serviço agendado).
+ * Prestador do pedido: foto do serviço feito (`?etapa=conclusao`, serviço agendado)
+ * ou de uma etapa da obra (`?etapa=obra&etapaId=`). Fotos sempre privadas.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const conclusao = new URL(request.url).searchParams.get("etapa") === "conclusao";
-  const auth = await requireRoleApi(request, conclusao ? "prestador" : "cliente");
+  const query = new URL(request.url).searchParams;
+  const conclusao = query.get("etapa") === "conclusao";
+  const obra = query.get("etapa") === "obra";
+  const etapaId = Number(query.get("etapaId"));
+  const auth = await requireRoleApi(request, conclusao || obra ? "prestador" : "cliente");
   if (auth.response) return auth.response;
+  if (obra && (!Number.isSafeInteger(etapaId) || etapaId <= 0))
+    return erro("Etapa não encontrada.", 404);
 
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id <= 0) return erro("Pedido não encontrado.", 404);
@@ -74,9 +54,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!file) return erro("Envie a foto no campo “foto”.", 400);
 
   const bytes = Buffer.from(await file.arrayBuffer());
-  const result = conclusao
-    ? await addFotoConclusao(auth.user.id, id, bytes)
-    : await addFotoPedido(auth.user.id, id, bytes);
-  if (!result.ok) return erro(result.error, result.error === "Pedido não encontrado." ? 404 : 400);
+  const result = obra
+    ? await addFotoEtapa(auth.user, id, etapaId, bytes)
+    : conclusao
+      ? await addFotoConclusao(auth.user.id, id, bytes)
+      : await addFotoPedido(auth.user.id, id, bytes);
+  if (!result.ok) {
+    const naoAchou =
+      result.error === "Pedido não encontrado." || result.error === "Etapa não encontrada.";
+    return erro(result.error, naoAchou ? 404 : 400);
+  }
   return Response.json({ id: result.data.id }, { status: 201 });
 }
