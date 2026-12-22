@@ -179,6 +179,7 @@ async function fecharNegocio(
     prestadorId: number;
     valorCentavos: number;
     data: Date;
+    now: Date;
     autorId: string;
     from: ("orcado" | "em_negociacao")[];
   },
@@ -188,7 +189,7 @@ async function fecharNegocio(
     where: {
       id: args.orcamentoId,
       situacao: { in: ["enviado", "em_negociacao"] },
-      validoAte: { gte: new Date() },
+      validoAte: { gte: args.now },
     },
     data: { situacao: "aceito" },
   });
@@ -284,6 +285,7 @@ export async function aceitarOrcamento(
       prestadorId: orcamento.prestadorId,
       valorCentavos: orcamento.valorCentavos,
       data,
+      now,
       autorId: user.id,
       from: ["orcado", "em_negociacao"],
     });
@@ -437,6 +439,7 @@ export async function responderContraproposta(
       prestadorId: orcamento.prestadorId,
       valorCentavos: valor,
       data,
+      now,
       autorId: user.id,
       from: ["em_negociacao"],
     });

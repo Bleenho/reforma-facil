@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SegmentPicker } from "./segment-picker";
+
+vi.mock("@/server/catalog/catalog", () => ({ listActiveCatalog: vi.fn().mockResolvedValue([]) }));
+vi.mock("@/server/auth/session", () => ({
+  getSessionUser: vi.fn().mockResolvedValue(null),
+  homeFor: vi.fn(),
+}));
 
 const catalog = [
   {
@@ -36,5 +42,20 @@ describe("escolha de segmento e subsegmento (página inicial)", () => {
     unmount();
     render(<SegmentPicker catalog={[]} />);
     expect(screen.getByText("Ainda não há serviços disponíveis.")).toBeInTheDocument();
+  });
+});
+
+describe("home pública", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("abre mesmo sem variáveis de ambiente (container sem configuração)", async () => {
+    vi.stubEnv("DATABASE_URL", "");
+    vi.resetModules();
+    const { default: Home } = await import("./page");
+
+    await expect(Home()).resolves.toBeDefined();
   });
 });

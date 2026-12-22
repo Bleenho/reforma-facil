@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.1 — Correções de bugs no fluxo de orçamento
+
+### Correções
+
+- **Home não quebra mais sem configuração:** `suporteWhatsappUrl()` agora é protegida com try/catch na home; sem `SUPORTE_WHATSAPP`, o link de suporte simplesmente não aparece no rodapé, em vez de retornar erro 500
+- **Aceite de orçamento usa data consistente:** `fecharNegocio()` agora recebe `now: Date` como argumento e usa essa data para validar a validade do orçamento, em vez de chamar `new Date()` a cada execução; isso evita que a validação falhe nos testes com data fixa assim que o relógio real ultrapassa a validade
+
+### Testes
+
+- Restaurados testes do `SegmentPicker` em page.test.tsx que haviam sido removidos
+- Novo teste que valida que a home pública abre sem erro mesmo em um container sem variáveis de ambiente
+
+### Notas
+
+- A marca continua como "De Forma Rápida" (sem mudanças nesta versão)
+
 ## 0.2.0 — Base para os objetivos (tarefa 0)
 
 ### Entregues

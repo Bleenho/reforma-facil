@@ -63,7 +63,13 @@ export default async function Home() {
     failed = true;
   }
   const user = await getSessionUser().catch(() => null);
-  const suporte = suporteWhatsappUrl();
+  let suporte: string | null = null;
+  try {
+    suporte = suporteWhatsappUrl();
+  } catch (error) {
+    // sem configuração no servidor a home abre sem o link de suporte
+    console.error("suporte indisponível na home", error instanceof Error ? error.message : error);
+  }
   const primeiroNome = user?.role === "cliente" ? user.name.split(" ")[0] : null;
 
   return (
