@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createPasswordUser, resetDatabase } from "@/test/db";
-import { DISABLED_AUTH_PATHS, getAuth } from "./auth";
+import { createClientUser, createPasswordUser, resetDatabase } from "@/test/db";
+import { canCreateSession, DISABLED_AUTH_PATHS, getAuth } from "./auth";
 
 const BASE = "http://localhost:3000/api/auth";
 
@@ -40,5 +40,29 @@ describe("Better Auth", () => {
         body: { email: "novo@exemplo.com", password: "senha-certa-123", name: "Novo" },
       }),
     ).rejects.toThrow();
+  });
+
+  it("canCreateSession: senha vale para os três perfis; Google e link só para cliente", async () => {
+    const dono = await createPasswordUser({ email: "d@exemplo.com", password: "senha-certa-123" });
+    const prestador = await createPasswordUser({
+      email: "p@exemplo.com",
+      password: "senha-certa-123",
+      role: "prestador",
+    });
+    const cliente = await createClientUser("c@exemplo.com");
+    const inativo = await createPasswordUser({
+      email: "i@exemplo.com",
+      password: "senha-certa-123",
+      role: "cliente",
+      active: false,
+    });
+    for (const id of [dono, prestador, cliente]) {
+      expect(await canCreateSession(id, "/sign-in/email")).toBe(true);
+    }
+    expect(await canCreateSession(cliente, "/magic-link/verify")).toBe(true);
+    expect(await canCreateSession(cliente, "/callback/google")).toBe(true);
+    expect(await canCreateSession(dono, "/magic-link/verify")).toBe(false);
+    expect(await canCreateSession(prestador, "/callback/google")).toBe(false);
+    expect(await canCreateSession(inativo, "/sign-in/email")).toBe(false);
   });
 });

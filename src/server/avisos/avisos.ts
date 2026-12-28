@@ -19,7 +19,12 @@ export type TipoAviso =
   | "servico_concluido"
   | "pedir_avaliacao"
   | "lembrete_avaliacao"
-  | "nova_avaliacao";
+  | "nova_avaliacao"
+  | "etapa_enviada"
+  | "etapa_aprovada"
+  | "etapa_ajuste"
+  | "parcela_liberada"
+  | "parcela_paga";
 
 export type NovoAviso = {
   destinatarioId: string;

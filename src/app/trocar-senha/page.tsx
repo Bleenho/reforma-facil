@@ -6,7 +6,9 @@ import { ChangePasswordForm } from "./change-password-form";
 export const metadata: Metadata = { title: "Trocar senha | De Forma Rápida" };
 
 export default async function TrocarSenhaPage() {
-  const user = await requireRole(["dono", "prestador"], { allowPendingPasswordChange: true });
+  const user = await requireRole(["dono", "prestador", "cliente"], {
+    allowPendingPasswordChange: true,
+  });
   return (
     <AuthCard
       title="Trocar senha"

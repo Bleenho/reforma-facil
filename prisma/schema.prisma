@@ -44,6 +44,7 @@ model User {
   sessions            Session[]
   accounts            Account[]
   passwordResetTokens PasswordResetToken[]
+  confirmacoesEmail   ConfirmacaoEmail[]
   prestador           Prestador?
   clientePerfil       ClientePerfil?
   historicos          PedidoHistorico[]
@@ -52,6 +53,9 @@ model User {
   respostasAvaliacao  RespostaAvaliacao[]
   moderacoes          ModeracaoAvaliacao[]
   rodadasNegociacao   RodadaNegociacao[]
+  parcelasHistorico   ParcelaHistorico[]   @relation("ParcelaHistoricoAutor")
+  etapasEnviadas      EtapaObra[]          @relation("EtapaAutor")
+  etapasDecididas     EtapaObra[]          @relation("EtapaDecisao")
   mensagens           Mensagem[]
   avisos              Aviso[]
   pedidos             PedidoOrcamento[]    @relation("PedidoCliente")
@@ -136,6 +140,49 @@ model PasswordResetToken {
   @@schema("reforma_facil")
 }
 
+/// Link para confirmar o e-mail do cliente (separado do login). Só o hash do token fica no banco.
+model ConfirmacaoEmail {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("confirmacao_email")
+  @@schema("reforma_facil")
+}
+
+/// Rascunho do pedido de quem ainda não tem conta: guarda só as fotos temporárias. O cookie do navegador leva o token; aqui fica o hash.
+model RascunhoPedido {
+  id        String         @id @default(cuid())
+  tokenHash String         @unique @map("token_hash")
+  expiresAt DateTime       @map("expires_at")
+  createdAt DateTime       @default(now()) @map("created_at")
+  fotos     RascunhoFoto[]
+
+  @@index([expiresAt])
+  @@map("rascunho_pedido")
+  @@schema("reforma_facil")
+}
+
+/// Foto temporária do rascunho (chave no armazenamento privado). Vira PedidoFoto quando o pedido é criado.
+model RascunhoFoto {
+  id          Int            @id @default(autoincrement())
+  rascunhoId  String         @map("rascunho_id")
+  rascunho    RascunhoPedido @relation(fields: [rascunhoId], references: [id], onDelete: Cascade)
+  chave       String         @unique
+  contentType String         @map("content_type")
+  tamanho     Int
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  @@index([rascunhoId])
+  @@map("rascunho_foto")
+  @@schema("reforma_facil")
+}
+
 /// Contador de limite de tentativas (por e-mail, por IP). Janela fixa.
 model RateLimit {
   key         String   @id
@@ -152,14 +199,16 @@ model RateLimit {
 // ---------------------------------------------------------------------------
 
 model Segmento {
-  id        Int      @id @default(autoincrement())
-  nome      String   @unique
-  slug      String   @unique
-  descricao String?
-  ativo     Boolean  @default(true)
-  ordem     Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id                  Int      @id @default(autoincrement())
+  nome                String   @unique
+  slug                String   @unique
+  descricao           String?
+  ativo               Boolean  @default(true)
+  ordem               Int      @default(0)
+  /// Os donos decidem se a parcela só é liberada depois do cliente aprovar a etapa da obra.
+  exigeAprovacaoEtapa Boolean  @default(false) @map("exige_aprovacao_etapa")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
   subsegmentos Subsegmento[]
 
@@ -405,6 +454,7 @@ model PedidoResposta {
 enum EtapaFoto {
   pedido
   conclusao
+  etapa
 
   @@schema("reforma_facil")
 }
@@ -416,11 +466,15 @@ model PedidoFoto {
   pedido      PedidoOrcamento @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
   chave       String          @unique
   etapa       EtapaFoto       @default(pedido)
+  /// Foto de uma etapa da obra (etapa = "etapa").
+  etapaObraId Int?            @map("etapa_obra_id")
+  etapaObra   EtapaObra?      @relation(fields: [etapaObraId], references: [id], onDelete: Cascade)
   contentType String          @map("content_type")
   tamanho     Int
   createdAt   DateTime        @default(now()) @map("created_at")
 
   @@index([pedidoId])
+  @@index([etapaObraId])
   @@map("pedido_orcamento_foto")
   @@schema("reforma_facil")
 }
@@ -545,6 +599,7 @@ model Orcamento {
 
   rodadas RodadaNegociacao[]
   negocio Negocio?
+  plano   PlanoParcela[]
 
   @@index([pedidoId, situacao])
   @@map("orcamento")
@@ -573,6 +628,8 @@ model RodadaNegociacao {
   respondidaEm  DateTime?      @map("respondida_em")
   createdAt     DateTime       @default(now()) @map("created_at")
 
+  plano PlanoParcela[]
+
   @@index([orcamentoId, situacao])
   @@map("rodada_negociacao")
   @@schema("reforma_facil")
@@ -600,14 +657,129 @@ model Negocio {
   situacao                SituacaoNegocio @default(agendado)
   feitoPeloPrestadorEm    DateTime?       @map("feito_pelo_prestador_em")
   confirmadoPeloClienteEm DateTime?       @map("confirmado_pelo_cliente_em")
+  /// Copiado do segmento no fechamento: não muda depois.
+  exigeAprovacaoEtapa     Boolean         @default(false) @map("exige_aprovacao_etapa")
   createdAt               DateTime        @default(now()) @map("created_at")
   updatedAt               DateTime        @updatedAt @map("updated_at")
 
   avaliacao Avaliacao?
+  parcelas  NegocioParcela[]
+  etapas    EtapaObra[]
 
   @@index([situacao, createdAt])
   @@index([prestadorId])
   @@map("negocio")
+  @@schema("reforma_facil")
+}
+
+// ---------------------------------------------------------------------------
+// Plano de pagamento (objetivo 17). Valores sempre em centavos. Nenhum dinheiro
+// passa pelo app: só o plano combinado e o registro manual de cada parcela.
+// ---------------------------------------------------------------------------
+
+enum TipoParcela {
+  entrada
+  intermediaria
+  conclusao
+
+  @@schema("reforma_facil")
+}
+
+enum StatusParcela {
+  prevista
+  liberada
+  paga
+
+  @@schema("reforma_facil")
+}
+
+/// Parcela proposta no orçamento ou na contraproposta (exatamente um dos dois, por CHECK no banco).
+model PlanoParcela {
+  id            Int               @id @default(autoincrement())
+  orcamentoId   Int?              @map("orcamento_id")
+  orcamento     Orcamento?        @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  rodadaId      Int?              @map("rodada_id")
+  rodada        RodadaNegociacao? @relation(fields: [rodadaId], references: [id], onDelete: Cascade)
+  ordem         Int
+  tipo          TipoParcela
+  valorCentavos Int               @map("valor_centavos")
+  /// Só nas intermediárias.
+  venceEm       DateTime?         @map("vence_em")
+
+  @@unique([orcamentoId, ordem])
+  @@unique([rodadaId, ordem])
+  @@map("plano_parcela")
+  @@schema("reforma_facil")
+}
+
+/// Parcela do negócio fechado: cópia do plano, sem alteração de valor ou tipo depois. Só o status andamento muda.
+model NegocioParcela {
+  id            Int           @id @default(autoincrement())
+  negocioId     Int           @map("negocio_id")
+  negocio       Negocio       @relation(fields: [negocioId], references: [id], onDelete: Restrict)
+  ordem         Int
+  tipo          TipoParcela
+  valorCentavos Int           @map("valor_centavos")
+  venceEm       DateTime?     @map("vence_em")
+  status        StatusParcela @default(prevista)
+  liberadaEm    DateTime?     @map("liberada_em")
+  pagaEm        DateTime?     @map("paga_em")
+
+  historico ParcelaHistorico[]
+  etapas    EtapaObra[]
+
+  @@unique([negocioId, ordem])
+  @@map("negocio_parcela")
+  @@schema("reforma_facil")
+}
+
+/// Cada mudança de status de uma parcela, com autor e data.
+model ParcelaHistorico {
+  id         Int            @id @default(autoincrement())
+  parcelaId  Int            @map("parcela_id")
+  parcela    NegocioParcela @relation(fields: [parcelaId], references: [id], onDelete: Cascade)
+  de         StatusParcela?
+  para       StatusParcela
+  autorId    String         @map("autor_id")
+  autor      User           @relation("ParcelaHistoricoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  observacao String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  @@index([parcelaId, createdAt])
+  @@map("parcela_historico")
+  @@schema("reforma_facil")
+}
+
+enum SituacaoEtapa {
+  enviada
+  aprovada
+  ajuste_pedido
+
+  @@schema("reforma_facil")
+}
+
+/// Etapa da obra enviada pelo prestador (com fotos privadas) para o cliente aprovar ou pedir ajuste.
+model EtapaObra {
+  id            Int             @id @default(autoincrement())
+  negocioId     Int             @map("negocio_id")
+  negocio       Negocio         @relation(fields: [negocioId], references: [id], onDelete: Restrict)
+  parcelaId     Int?            @map("parcela_id")
+  parcela       NegocioParcela? @relation(fields: [parcelaId], references: [id], onDelete: Restrict)
+  descricao     String
+  situacao      SituacaoEtapa   @default(enviada)
+  /// Motivo do pedido de ajuste.
+  motivo        String?
+  autorId       String          @map("autor_id")
+  autor         User            @relation("EtapaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  createdAt     DateTime        @default(now()) @map("created_at")
+  decididaEm    DateTime?       @map("decidida_em")
+  decididaPorId String?         @map("decidida_por_id")
+  decididaPor   User?           @relation("EtapaDecisao", fields: [decididaPorId], references: [id], onDelete: Restrict)
+
+  fotos PedidoFoto[]
+
+  @@index([negocioId, createdAt])
+  @@map("etapa_obra")
   @@schema("reforma_facil")
 }
 

@@ -8,6 +8,7 @@ import {
   move,
   setPerguntaAtiva,
   setSegmentoAtivo,
+  setSegmentoExigeAprovacaoEtapa,
   setSubsegmentoAtivo,
   updatePergunta,
   updateSegmento,
@@ -54,6 +55,11 @@ export async function updateSegmentoAction(_prev: FormState, formData: FormData)
 export async function toggleSegmentoAction(_prev: FormState, formData: FormData) {
   await requireRole("dono");
   return done(await setSegmentoAtivo(int(formData, "id"), bool(formData, "ativo")));
+}
+
+export async function toggleAprovacaoEtapaAction(_prev: FormState, formData: FormData) {
+  await requireRole("dono");
+  return done(await setSegmentoExigeAprovacaoEtapa(int(formData, "id"), bool(formData, "exige")));
 }
 
 export async function moveSegmentoAction(_prev: FormState, formData: FormData) {

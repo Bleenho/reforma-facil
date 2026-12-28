@@ -5,6 +5,7 @@ import type { SessionUser } from "@/server/auth/session";
 import { transition } from "@/server/pedidos/status";
 import { fail, ok, type Result } from "@/server/result";
 import { clienteLink, pedidoContexto, prestadorLink } from "./contexto";
+import { alertaParcelasEmAberto } from "./parcelas";
 
 export async function getNegocio(pedidoId: number) {
   return getPrisma().negocio.findUnique({ where: { pedidoId } });
@@ -127,7 +128,10 @@ export async function cancelarServico(
 }
 
 /** Prestador marca o serviço como feito; o cliente é avisado para confirmar. */
-export async function marcarServicoFeito(user: SessionUser, negocioId: number): Promise<Result> {
+export async function marcarServicoFeito(
+  user: SessionUser,
+  negocioId: number,
+): Promise<Result<{ alerta: string | null }>> {
   const found = await negocioDoUsuario(user, negocioId);
   if (!found || !found.ctx.isPrestador) return fail("Negócio não encontrado.");
   const { negocio, ctx } = found;
@@ -145,14 +149,18 @@ export async function marcarServicoFeito(user: SessionUser, negocioId: number): 
       link: clienteLink(negocio.pedidoId),
     },
   ]);
-  return ok(undefined);
+  // Parcela em aberto não bloqueia: só vira um alerta na resposta.
+  return ok({ alerta: await alertaParcelasEmAberto(negocioId) });
 }
 
 /**
  * Cliente confirma a conclusão (depois que o prestador marcou como feito):
  * pedido concluído e aviso pedindo a avaliação (objetivo 10).
  */
-export async function confirmarConclusao(user: SessionUser, negocioId: number): Promise<Result> {
+export async function confirmarConclusao(
+  user: SessionUser,
+  negocioId: number,
+): Promise<Result<{ alerta: string | null }>> {
   const found = await negocioDoUsuario(user, negocioId);
   if (!found || !found.ctx.isCliente) return fail("Negócio não encontrado.");
   const { negocio, ctx } = found;
@@ -189,7 +197,7 @@ export async function confirmarConclusao(user: SessionUser, negocioId: number): 
       link: prestadorLink(negocio.pedidoId),
     },
   ]);
-  return ok(undefined);
+  return ok({ alerta: await alertaParcelasEmAberto(negocioId) });
 }
 
 /** Gatilho da conclusão: um único aviso pedindo a avaliação (idempotente). */

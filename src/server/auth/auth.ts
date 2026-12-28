@@ -82,7 +82,7 @@ export function mcpResourceUrl(baseURL: string): string {
 const GOOGLE_PATHS = ["/sign-in/social", "/callback/google"];
 
 /**
- * Quem pode ganhar sessão por qual caminho. Senha: só donos e prestadores.
+ * Quem pode ganhar sessão por qual caminho. Senha: donos, prestadores e clientes.
  * Google e link mágico (e qualquer outro caminho): só clientes. Usuário
  * inativo: nunca. Defesa extra: mesmo que um link ou conta Google chegue a um
  * dono ou prestador, a sessão não é criada.
@@ -117,6 +117,21 @@ function createAuth() {
         }
       : undefined,
     databaseHooks: {
+      user: {
+        update: {
+          // O Better Auth já apaga contas (inclusive a senha) e sessões de uma conta não
+          // confirmada quando o dono do e-mail prova a posse pelo link mágico. Aqui
+          // também caem os links pendentes (redefinição e confirmação) criados antes.
+          after: async (user, ctx) => {
+            if (ctx?.path !== "/magic-link/verify" || !user?.emailVerified) return;
+            const prisma = getPrisma();
+            await prisma.$transaction([
+              prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
+              prisma.confirmacaoEmail.deleteMany({ where: { userId: user.id } }),
+            ]);
+          },
+        },
+      },
       session: {
         create: {
           before: async (session, ctx) => {

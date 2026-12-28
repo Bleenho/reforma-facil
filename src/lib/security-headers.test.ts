@@ -21,5 +21,7 @@ describe("cabeçalhos de segurança", () => {
     );
     const convite = securityHeaders("production").find((r) => r.source === "/convite/:token*");
     expect(convite?.headers).toEqual([{ key: "Referrer-Policy", value: "no-referrer" }]);
+    const confirmar = securityHeaders("production").find((r) => r.source === "/confirmar-email");
+    expect(confirmar?.headers).toEqual([{ key: "Referrer-Policy", value: "no-referrer" }]);
   });
 });

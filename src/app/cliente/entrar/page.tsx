@@ -12,7 +12,8 @@ export const metadata: Metadata = { title: "Entrar | De Forma Rápida" };
 
 const ERRORS: Record<string, string> = {
   link: "Este link não vale mais (já foi usado ou venceu). Peça um novo abaixo.",
-  google: "Não deu para entrar com essa conta Google. Tente de novo ou use o link por e-mail.",
+  google:
+    "Não deu para entrar com essa conta Google. Se você já criou conta com e-mail e senha, entre com a senha ou com o link por e-mail.",
 };
 
 export default async function ClienteEntrarPage({
@@ -33,7 +34,7 @@ export default async function ClienteEntrarPage({
   return (
     <AuthCard
       title="Entrar para pedir orçamento"
-      description="Sem senha: entre com sua conta Google ou receba um link no seu e-mail."
+      description="Entre com e-mail e senha, com sua conta Google ou receba um link no seu e-mail."
     >
       <div className="grid gap-4">
         {errorKey && ERRORS[errorKey] ? <FormMessage error={ERRORS[errorKey]} /> : null}

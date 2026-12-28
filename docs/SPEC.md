@@ -59,11 +59,12 @@ O nome comercial pode virar "De Forma Rápida"; o repositório será renomeado d
 |---|---|
 | **Donos** | **E-mail e senha** (decidido em 19/11; antes era Google). Criados por seed a partir de variáveis de ambiente, com troca de senha obrigatória no primeiro acesso. |
 | **Prestadores** | Convite por link (WhatsApp, válido 1 dia, uso único). No convite criam a senha e depois entram com **e-mail e senha**. Sem cadastro aberto. |
-| **Clientes** | **Google** ou **link mágico** por e-mail (Resend). No primeiro acesso informam nome e telefone. Não usam senha. |
+| **Clientes** | **Google**, **link mágico** por e-mail (Resend) ou **senha** (decidido pelo dono em 12/12/2026). Quem pede orçamento sem login cria a conta na última etapa (nome, WhatsApp, e-mail e senha). Quem entrou por Google ou link pode criar a senha depois, na conta ou pelo "esqueci a senha". O e-mail da conta com senha é confirmado **depois**, por link, sem travar nada (só um aviso discreto). |
 
 - Google vale **só para clientes**; uma conta Google nunca vira dono nem prestador.
 - Login único de e-mail e senha para donos e prestadores, com as mesmas regras de sessão e limite de tentativas.
-- "Esqueci a senha" é um fluxo único para quem tem senha (donos e prestadores).
+- "Esqueci a senha" é um fluxo único para todos os perfis com e-mail e senha (donos, prestadores e clientes). Para o cliente que ainda não tem senha, o mesmo link serve para criar uma.
+- Contas não se ligam automaticamente por e-mail (`accountLinking` desligado) e e-mail não confirmado nunca herda acesso: se o dono do e-mail entra pelo link mágico numa conta não confirmada com senha, a senha é apagada.
 
 > A descrição e o critério de sucesso do objetivo "Donos entram no app", e o manual do git, ainda falam em "login com Google restrito aos três donos". **Vale a tabela acima.** Registrar a mudança no PR.
 
@@ -118,7 +119,7 @@ Sem a base rodando em produção na VPS não dá para construir o login nem o re
    - **Aceite:** variáveis no Dokploy e fora do repositório; migration e seed aplicados em produção no schema reforma_facil; os três donos entram, são forçados a trocar a senha e chegam à área dos donos; logout funciona em produção.
 
 ##### Issue 1.1.b — Esqueci a senha (genérico)
-> Fluxo genérico de "Esqueci a senha" para qualquer usuário que entra com e-mail e senha: donos e prestadores (o cliente final entra com Google ou link no e-mail, sem senha). O usuário recebe por e-mail um link temporário para criar uma nova senha. Um único fluxo, sem duplicar por perfil. Depende da issue "Login dos donos".
+> Fluxo genérico de "Esqueci a senha" para qualquer usuário que entra com e-mail e senha: donos, prestadores e clientes que têm senha (cliente também entra com Google ou link). O usuário recebe por e-mail um link temporário para criar uma nova senha. Um único fluxo, sem duplicar por perfil. Depende da issue "Login dos donos".
 > Serviço de envio de e-mail: Resend (chave da API em variável de ambiente, nunca no Git).
 
 *(As tarefas foram geradas quando a issue era só para donos; aplicar a todos os usuários com senha.)*
@@ -622,6 +623,23 @@ Donos podem ocultar comentários ofensivos.
    - **Aceite:** sem comentário após o prazo (ex.: 3 dias, configurável) gera 1 lembrete; com comentário não gera; job repetido não duplica; agendamento documentado.
 
 > Reaproveitar a tabela e o serviço de avisos do MIT 6.6 em vez de criar outra estrutura.
+
+---
+
+### OBJETIVO 16 — Cliente pede orçamento sem parar para confirmar o e-mail
+Decisão do dono (12/12/2026): cliente pode ter senha; Google e link mágico continuam; o e-mail é confirmado depois, sem travar nada.
+- **Senha do cliente:** login com senha e "esqueci a senha" para cliente, com os mesmos limites de tentativa. Cliente antigo sem senha cria uma logado (conta) ou pelo "esqueci a senha".
+- **Confirmação de e-mail separada:** link de uso único (24 h), aviso discreto com "Reenviar link" (com limite). Google e link mágico já chegam confirmados.
+- **Pedido sem login:** `/orcamento` abre sem sessão, guarda o preenchimento no navegador, fotos vão para um rascunho temporário (cookie próprio, vence em 24 h). A última etapa pede nome, WhatsApp, e-mail e senha e cria conta, pedido e fotos numa transação. E-mail já cadastrado: "Já tenho conta".
+- **Aceite:** visitante envia o pedido com um clique e cai logado na tela do pedido; falha em qualquer passo não cria nada; e-mail duplicado não vaza dados; logado não vê a etapa de conta.
+
+### OBJETIVO 17 — Formas de pagamento no orçamento
+Respostas do dono (11/12/2026):
+- **Calção = Entrada** (parte do preço paga no início; o restante ao longo do período, em partes). **Sem limite de entrada**; o prestador define. O cliente pode contrapropor o plano (entrada e parcelas), não só o valor.
+- **Parcelas sem Asaas:** o prestador marca como paga; o cliente não confirma; donos só veem.
+- **Aprovação da etapa pelo cliente** para liberar a parcela é opcional; só os donos configuram (por segmento).
+- **Concluir com parcela em aberto:** só avisa, não bloqueia.
+- **Plano:** parcelas Entrada, intermediárias e conclusão em centavos, soma igual ao valor; copiado e travado no Negócio ao fechar; orçamento antigo vale "à vista na conclusão". Parcelas: prevista, liberada, paga, com histórico. Etapas da obra com fotos privadas. Avisos no app e por e-mail (push não existe na main). Nenhum código de pagamento real.
 
 ---
 

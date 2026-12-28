@@ -1,6 +1,20 @@
 # Changelog
 
-## 0.2.1 — Correções de bugs no fluxo de orçamento
+## 0.2.1 — Fluxo de orçamento e negociação, com correções de bugs
+
+### Novo
+
+- **Módulo `src/server/orcamento/orcamentos.ts`**: servidor de gerenciamento do fluxo de orçamento e negociação.
+  - `enviarOrcamento()`: prestador envia orçamento com valor, 1 a 5 datas, observação e plano de pagamento.
+  - `aceitarOrcamento()`: cliente aceita orçamento escolhendo uma data, fecha o negócio.
+  - `contraproposta()`: cliente sugere outro valor, datas ou plano de pagamento.
+  - `responderContraproposta()`: prestador aceita (escolhendo data) ou recusa a contraproposta.
+  - `recusarOrcamento()`: cliente recusa de vez, pedido volta à fila.
+  - `listOrcamentos()` e `expirarVencidos()`: marcação automática de orçamentos vencidos.
+  - Validação de datas (hoje a 12 meses), valores (até 100 milhões) e planos de pagamento.
+  - Transações atomicamente seguras para fechar negócio e evitar condições de corrida.
+  - Suporte a plano de pagamento em múltiplas parcelas (entrada, intermediárias, conclusão).
+  - Integração com sistema de avisos para cliente e prestador.
 
 ### Correções
 

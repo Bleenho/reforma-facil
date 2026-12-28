@@ -14,7 +14,7 @@ export type PedidoResumoData = {
   cidade: { nome: string; uf: string };
   subsegmento: { nome: string; segmento: { nome: string; slug?: string } };
   respostas: { valor: string; pergunta: { texto: string; tipo: string } }[];
-  fotos: { id: number; etapa: "pedido" | "conclusao" }[];
+  fotos: { id: number; etapa: "pedido" | "conclusao" | "etapa" }[];
 };
 
 const formatAnswer = (tipo: string, valor: string) =>

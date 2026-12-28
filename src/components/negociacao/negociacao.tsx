@@ -18,11 +18,17 @@ import { formatDate, formatDateTime, toDateInput } from "@/lib/dates";
 import { formatBRL } from "@/lib/money";
 import type { SessionUser } from "@/server/auth/session";
 import { pedidoContexto } from "@/server/orcamento/contexto";
+import { listEtapas } from "@/server/orcamento/etapas";
 import { getNegocio } from "@/server/orcamento/negocio";
 import { listOrcamentos } from "@/server/orcamento/orcamentos";
+import { listParcelas } from "@/server/orcamento/parcelas";
 import { visitaAtiva } from "@/server/orcamento/visitas";
 import { DatasField } from "./datas-field";
+import { EtapasDaObra } from "./etapas";
 import { FotosConclusao } from "./fotos-conclusao";
+import { Parcelas } from "./parcelas";
+import { PlanoPagamentoField } from "./plano-pagamento-field";
+import { PlanoPagamentoView } from "./plano-pagamento-view";
 
 const SITUACAO_ORCAMENTO: Record<string, string> = {
   enviado: "Aguardando o cliente",
@@ -64,11 +70,19 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
   const { pedido, isCliente, isPrestador } = ctx;
   if (!pedido.prestadorId && pedido.status !== "cancelado") return null;
 
-  const [visita, orcamentos, negocio] = await Promise.all([
+  const [visita, orcamentos, negocio, negocioParcelas, etapas] = await Promise.all([
     visitaAtiva(pedidoId, pedido.prestadorId),
     listOrcamentos(pedidoId),
     getNegocio(pedidoId),
+    listParcelas(user, pedidoId),
+    listEtapas(user, pedidoId),
   ]);
+  // Parcelas da entrada e do meio ainda não pagas: concluir o serviço só avisa, não bloqueia.
+  const abertas = (negocioParcelas?.parcelas ?? []).filter(
+    (p) => p.tipo !== "conclusao" && p.status !== "paga",
+  );
+  const totalAberto = abertas.reduce((soma, p) => soma + p.valorCentavos, 0);
+  const avisoAberto = abertas.length ? `Há parcelas em aberto (${formatBRL(totalAberto)}).` : null;
   // O prestador só vê os orçamentos dele (um anterior pode ter sido de outro).
   const visiveis = isPrestador
     ? orcamentos.filter((o) => o.prestadorId === pedido.prestadorId)
@@ -115,6 +129,23 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
               O prestador marcou como feito em {formatDateTime(negocio.feitoPeloPrestadorEm)}.
             </p>
           ) : null}
+          {negocioParcelas ? (
+            <Parcelas negocio={negocioParcelas} pedidoId={pedidoId} isPrestador={isPrestador} />
+          ) : null}
+          {negocioParcelas && etapas ? (
+            <EtapasDaObra
+              etapas={etapas}
+              pedidoId={pedidoId}
+              negocio={{ ...negocioParcelas, situacao: negocio.situacao }}
+              isCliente={isCliente}
+              isPrestador={isPrestador}
+            />
+          ) : null}
+          {avisoAberto && negocio.situacao === "agendado" && (isPrestador || isCliente) ? (
+            <p className="rounded-md bg-muted/60 p-2 text-sm" data-testid="aviso-parcelas-abertas">
+              {avisoAberto} Você pode concluir o serviço mesmo assim, mas combine o pagamento.
+            </p>
+          ) : null}
           {negocio.situacao === "agendado" && isPrestador ? (
             <FotosConclusao pedidoId={pedidoId} />
           ) : null}
@@ -122,7 +153,11 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
             <ActionForm
               action={marcarFeitoAction}
               submitLabel="Marcar serviço como feito"
-              confirmMessage="Confirmar que o serviço foi feito?"
+              confirmMessage={
+                avisoAberto
+                  ? `${avisoAberto} Marcar o serviço como feito mesmo assim?`
+                  : "Confirmar que o serviço foi feito?"
+              }
             >
               {hidden({ negocioId: negocio.id })}
             </ActionForm>
@@ -131,6 +166,9 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
             <ActionForm
               action={confirmarConclusaoAction}
               submitLabel="Confirmar que o serviço foi concluído"
+              confirmMessage={
+                avisoAberto ? `${avisoAberto} Confirmar a conclusão mesmo assim?` : undefined
+              }
             >
               {hidden({ negocioId: negocio.id })}
             </ActionForm>
@@ -274,6 +312,7 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
               </span>
             </p>
             <p className="text-sm">Datas possíveis: {o.datas.map(formatDate).join(" · ")}</p>
+            <PlanoPagamentoView parcelas={o.plano} valorCentavos={o.valorCentavos} />
             {o.observacao ? (
               <p className="whitespace-pre-wrap break-words text-sm">{o.observacao}</p>
             ) : null}
@@ -298,6 +337,12 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
                 </p>
                 {r.mensagem ? (
                   <p className="whitespace-pre-wrap break-words">“{r.mensagem}”</p>
+                ) : null}
+                {r.plano.length > 0 ? (
+                  <PlanoPagamentoView
+                    parcelas={r.plano}
+                    valorCentavos={r.valorCentavos ?? o.valorCentavos}
+                  />
                 ) : null}
               </div>
             ))}
@@ -337,6 +382,11 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
                 id="contra-valor"
               />
               <DatasField name="datas" label="Outras datas (opcional)" />
+              <PlanoPagamentoField
+                name="plano"
+                valorInputId="contra-valor"
+                valorBaseCentavos={ativo.valorCentavos}
+              />
               <TextAreaField
                 name="mensagem"
                 label="Mensagem (opcional)"
@@ -420,13 +470,14 @@ export async function Negociacao({ user, pedidoId }: { user: SessionUser; pedido
               id="orc-valor"
             />
             <DatasField name="datas" label="Datas em que você pode fazer" required />
+            <PlanoPagamentoField name="plano" valorInputId="orc-valor" />
             <TextAreaField
               name="observacao"
               label="Observação (opcional)"
               maxLength={1000}
               rows={3}
               id="orc-obs"
-              hint="Ex.: material incluso, forma de pagamento, duração."
+              hint="Ex.: material incluso, duração do serviço."
             />
             <TextField
               name="validadeDias"
